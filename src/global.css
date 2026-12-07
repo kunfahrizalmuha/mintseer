@@ -1,0 +1,95 @@
+@import 'tailwindcss';
+@import 'uniwind';
+
+@import 'heroui-native/styles';
+@source '../node_modules/heroui-native/lib';
+
+/*
+ * Mintseer theme (DESIGN.md, "Pocket wallet"). Dark is the main mode: an ink ladder for depth, a fog-white pill for
+ * the one primary action, Seer azure for the brand, links and focus. Light mode is composed, not inverted.
+ */
+@theme {
+  --font-sans: 'Onest';
+  --radius: 0.5rem;
+}
+
+@theme inline static {
+  --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-foreground);
+  --color-pass: var(--pass);
+  --color-caution: var(--caution);
+  --color-fail: var(--fail);
+}
+
+@layer theme {
+  :root {
+    @variant light {
+      --background: oklch(1 0 0); /* paper #FFFFFF */
+      --foreground: oklch(0.155 0.006 265); /* ink #0B0C0F */
+      --surface: oklch(0.962 0.003 265); /* mist #F2F3F5 */
+      --surface-foreground: var(--foreground);
+      --surface-secondary: oklch(0.935 0.004 265);
+      --surface-secondary-foreground: var(--foreground);
+      --surface-tertiary: oklch(0.905 0.005 265);
+      --surface-tertiary-foreground: var(--foreground);
+      --overlay: oklch(1 0 0);
+      --muted: oklch(0.5 0.017 265); /* graphite #5B6270 */
+      --default: oklch(0.935 0.004 265);
+      --default-foreground: var(--foreground);
+      /* The primary pill is ink on light, fog on dark. */
+      --accent: oklch(0.155 0.006 265);
+      --accent-foreground: oklch(1 0 0);
+      --border: oklch(0.92 0.005 265); /* line #E4E6EA */
+      --separator: oklch(0.92 0.005 265);
+      --focus: oklch(0.546 0.215 262.9); /* deep azure #2563EB */
+      --link: oklch(0.546 0.215 262.9);
+      --field-background: oklch(0.962 0.003 265);
+      --brand: oklch(0.546 0.215 262.9);
+      --brand-foreground: oklch(1 0 0);
+      --pass: oklch(0.508 0.118 165.6); /* #047857 */
+      --caution: oklch(0.555 0.146 49); /* #B45309 */
+      --fail: oklch(0.505 0.19 27.5); /* #B91C1C */
+      --success: oklch(0.508 0.118 165.6);
+      --warning: oklch(0.555 0.146 49);
+      --danger: oklch(0.505 0.19 27.5);
+      --danger-foreground: oklch(1 0 0);
+    }
+    @variant dark {
+      --background: oklch(0.155 0.006 265); /* ink #0B0C0F */
+      --foreground: oklch(0.97 0.003 265); /* fog #F4F5F7 */
+      --surface: oklch(0.205 0.008 265); /* ink 900 #15171C */
+      --surface-foreground: var(--foreground);
+      --surface-secondary: oklch(0.245 0.01 265); /* ink 850 #1E2127 */
+      --surface-secondary-foreground: var(--foreground);
+      --surface-tertiary: oklch(0.3 0.012 265); /* ink 800 #2A2E36 */
+      --surface-tertiary-foreground: var(--foreground);
+      --overlay: oklch(0.245 0.01 265);
+      --muted: oklch(0.71 0.015 265); /* slate #9BA1AC */
+      --default: oklch(0.245 0.01 265);
+      --default-foreground: var(--foreground);
+      --accent: oklch(0.97 0.003 265);
+      --accent-foreground: oklch(0.155 0.006 265);
+      --border: oklch(0.3 0.012 265);
+      --separator: oklch(0.3 0.012 265);
+      --focus: oklch(0.67 0.18 258); /* seer azure #3D8BFF */
+      --link: oklch(0.67 0.18 258);
+      --field-background: oklch(0.205 0.008 265);
+      --brand: oklch(0.67 0.18 258);
+      --brand-foreground: oklch(0.155 0.006 265);
+      --pass: oklch(0.79 0.15 163); /* #34D399 */
+      --caution: oklch(0.84 0.16 84); /* #FBBF24 */
+      --fail: oklch(0.71 0.17 22); /* #F87171 */
+      --success: oklch(0.79 0.15 163);
+      --warning: oklch(0.84 0.16 84);
+      --danger: oklch(0.71 0.17 22);
+      --danger-foreground: oklch(0.155 0.006 265);
+    }
+  }
+}
+
+@layer base {
+  /* HeroUI's own text (button labels, chips) uses the brand face too. */
+  .hero-text {
+    font-family: var(--font-sans);
+  }
+}

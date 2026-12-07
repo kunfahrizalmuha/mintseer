@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1240" viewBox="0 0 1600 1240"><rect width="1600" height="1240" fill="#0B0C0F"/>
+  <text x="80" y="110" font-family="Onest" font-weight="700" font-size="56" letter-spacing="-1.5" fill="#F4F5F7">Mintseer brand kit</text>
+  <text x="80" y="156" font-family="Onest" font-size="24" fill="#9BA1AC">See a token clearly before you buy it.</text>
+
+  <rect x="80" y="210" width="700" height="360" rx="32" fill="#15171C"/>
+  <g transform="translate(120 270) scale(0.42) translate(-160 -290)"><g transform="translate(512 511) scale(1) translate(-512 -511) translate(0 -46)">
+    <path d="M206 548 C 312 330, 712 330, 818 548" fill="none" stroke="#F4F5F7" stroke-width="62" stroke-linecap="round"/>
+    <circle cx="512" cy="600" r="132" fill="none" stroke="#3D8BFF" stroke-width="58" stroke-dasharray="48 21.1" transform="rotate(-90 512 600)"/>
+    <circle cx="512" cy="600" r="50" fill="#F4F5F7"/>
+  </g></g>
+  <text x="440" y="400" font-family="Onest" font-weight="600" font-size="74" letter-spacing="-2" fill="#F4F5F7">mintseer</text>
+  <text x="120" y="530" font-family="Onest" font-size="20" fill="#9BA1AC">Primary lockup on ink. Clear space: the pupil's width on every side.</text>
+
+  <rect x="820" y="210" width="700" height="360" rx="32" fill="#FFFFFF"/>
+  <g transform="translate(860 270) scale(0.42) translate(-160 -290)"><g transform="translate(512 511) scale(1) translate(-512 -511) translate(0 -46)">
+    <path d="M206 548 C 312 330, 712 330, 818 548" fill="none" stroke="#0B0C0F" stroke-width="62" stroke-linecap="round"/>
+    <circle cx="512" cy="600" r="132" fill="none" stroke="#2563EB" stroke-width="58" stroke-dasharray="48 21.1" transform="rotate(-90 512 600)"/>
+    <circle cx="512" cy="600" r="50" fill="#0B0C0F"/>
+  </g></g>
+  <text x="1180" y="400" font-family="Onest" font-weight="600" font-size="74" letter-spacing="-2" fill="#0B0C0F">mintseer</text>
+  <text x="860" y="530" font-family="Onest" font-size="20" fill="#5B6270">On light surfaces the mark switches to ink and deep azure.</text>
+
+  <text x="80" y="640" font-family="Onest" font-weight="600" font-size="26" fill="#F4F5F7">App icon</text>
+  <rect x="80" y="660" width="500" height="200" rx="28" fill="#1E2127"/>
+  <g transform="translate(110 678) scale(0.16)"><rect width="1024" height="1024" rx="228" fill="#0B0C0F"/><g transform="translate(512 511) scale(0.86) translate(-512 -511) translate(0 -46)">
+    <path d="M206 548 C 312 330, 712 330, 818 548" fill="none" stroke="#F4F5F7" stroke-width="62" stroke-linecap="round"/>
+    <circle cx="512" cy="600" r="132" fill="none" stroke="#3D8BFF" stroke-width="58" stroke-dasharray="48 21.1" transform="rotate(-90 512 600)"/>
+    <circle cx="512" cy="600" r="50" fill="#F4F5F7"/>
+  </g></g>
+  <g transform="translate(300 700) scale(0.11)"><rect width="1024" height="1024" rx="228" fill="#0B0C0F"/><g transform="translate(512 511) scale(0.86) translate(-512 -511) translate(0 -46)">
+    <path d="M206 548 C 312 330, 712 330, 818 548" fill="none" stroke="#F4F5F7" stroke-width="62" stroke-linecap="round"/>
+    <circle cx="512" cy="600" r="132" fill="none" stroke="#3D8BFF" stroke-width="58" stroke-dasharray="48 21.1" transform="rotate(-90 512 600)"/>
+    <circle cx="512" cy="600" r="50" fill="#F4F5F7"/>
+  </g></g>
+  <g transform="translate(450 724) scale(0.0625)"><rect width="1024" height="1024" rx="228" fill="#0B0C0F"/><g transform="translate(512 511) scale(0.86) translate(-512 -511) translate(0 -46)">
+    <path d="M206 548 C 312 330, 712 330, 818 548" fill="none" stroke="#F4F5F7" stroke-width="62" stroke-linecap="round"/>
+    <circle cx="512" cy="600" r="132" fill="none" stroke="#3D8BFF" stroke-width="58" stroke-dasharray="48 21.1" transform="rotate(-90 512 600)"/>
+    <circle cx="512" cy="600" r="50" fill="#F4F5F7"/>
+  </g></g>
+
+  <text x="620" y="640" font-family="Onest" font-weight="600" font-size="26" fill="#F4F5F7">Signature: the assay ring</text>
+  <circle cx="680" cy="740" r="46" fill="none" stroke="#34D399" stroke-width="8" stroke-dasharray="12.211922322645313 276.81460180761565" stroke-dashoffset="0" transform="rotate(-90 680 740)"/><circle cx="680" cy="740" r="46" fill="none" stroke="#34D399" stroke-width="8" stroke-dasharray="12.211922322645313 276.81460180761565" stroke-dashoffset="-15.211922322645313" transform="rotate(-90 680 740)"/><circle cx="680" cy="740" r="46" fill="none" stroke="#34D399" stroke-width="8" stroke-dasharray="12.211922322645313 276.81460180761565" stroke-dashoffset="-30.423844645290625" transform="rotate(-90 680 740)"/><circle cx="680" cy="740" r="46" fill="none" stroke="#34D399" stroke-width="8" stroke-dasharray="12.211922322645313 276.81460180761565" stroke-dashoffset="-45.635766967935936" transform="rotate(-90 680 740)"/><circle cx="680" cy="740" r="46" fill="none" stroke="#34D399" stroke-width="8" stroke-dasharray="12.211922322645313 276.81460180761565" stroke-dashoffset="-60.84768929058125" transform="rotate(-90 680 740)"/><circle cx="680" cy="740" r="46" fill="none" stroke="#34D399" stroke-width="8" stroke-dasharray="12.211922322645313 276.81460180761565" stroke-dashoffset="-76.05961161322656" transform="rotate(-90 680 740)"/><circle cx="680" cy="740" r="46" fill="none" stroke="#34D399" stroke-width="8" stroke-dasharray="12.211922322645313 276.81460180761565" stroke-dashoffset="-91.27153393587187" transform="rotate(-90 680 740)"/><circle cx="680" cy="740" r="46" fill="none" stroke="#34D399" stroke-width="8" stroke-dasharray="12.211922322645313 276.81460180761565" stroke-dashoffset="-106.4834562585172" transform="rotate(-90 680 740)"/><circle cx="680" cy="740" r="46" fill="none" stroke="#34D399" stroke-width="8" stroke-dasharray="12.211922322645313 276.81460180761565" stroke-dashoffset="-121.6953785811625" transform="rotate(-90 680 740)"/><circle cx="680" cy="740" r="46" fill="none" stroke="#34D399" stroke-width="8" stroke-dasharray="12.211922322645313 276.81460180761565" stroke-dashoffset="-136.90730090380782" transform="rotate(-90 680 740)"/><circle cx="680" cy="740" r="46" fill="none" stroke="#34D399" stroke-width="8" stroke-dasharray="12.211922322645313 276.81460180761565" stroke-dashoffset="-152.11922322645313" transform="rotate(-90 680 740)"/><circle cx="680" cy="740" r="46" fill="none" stroke="#34D399" stroke-width="8" stroke-dasharray="12.211922322645313 276.81460180761565" stroke-dashoffset="-167.33114554909844" transform="rotate(-90 680 740)"/><circle cx="680" cy="740" r="46" fill="none" stroke="#FBBF24" stroke-width="8" stroke-dasharray="12.211922322645313 276.81460180761565" stroke-dashoffset="-182.54306787174374" transform="rotate(-90 680 740)"/><circle cx="680" cy="740" r="46" fill="none" stroke="#34D399" stroke-width="8" stroke-dasharray="12.211922322645313 276.81460180761565" stroke-dashoffset="-197.75499019438905" transform="rotate(-90 680 740)"/><circle cx="680" cy="740" r="46" fill="none" stroke="#34D399" stroke-width="8" stroke-dasharray="12.211922322645313 276.81460180761565" stroke-dashoffset="-212.9669125170344" transform="rotate(-90 680 740)"/><circle cx="680" cy="740" r="46" fill="none" stroke="#34D399" stroke-width="8" stroke-dasharray="12.211922322645313 276.81460180761565" stroke-dashoffset="-228.1788348396797" transform="rotate(-90 680 740)"/><circle cx="680" cy="740" r="46" fill="none" stroke="#34D399" stroke-width="8" stroke-dasharray="12.211922322645313 276.81460180761565" stroke-dashoffset="-243.390757162325" transform="rotate(-90 680 740)"/><circle cx="680" cy="740" r="46" fill="none" stroke="#34D399" stroke-width="8" stroke-dasharray="12.211922322645313 276.81460180761565" stroke-dashoffset="-258.60267948497034" transform="rotate(-90 680 740)"/><circle cx="680" cy="740" r="46" fill="none" stroke="#34D399" stroke-width="8" stroke-dasharray="12.211922322645313 276.81460180761565" stroke-dashoffset="-273.81460180761565" transform="rotate(-90 680 740)"/>
+  <circle cx="680" cy="740" r="34" fill="#1E2127"/>
+  <text x="680" y="748" text-anchor="middle" font-family="Onest" font-weight="700" font-size="22" fill="#F4F5F7">B</text>
+  <circle cx="820" cy="740" r="46" fill="none" stroke="#34D399" stroke-width="8" stroke-dasharray="12.211922322645313 276.81460180761565" stroke-dashoffset="0" transform="rotate(-90 820 740)"/><circle cx="820" cy="740" r="46" fill="none" stroke="#F87171" stroke-width="8" stroke-dasharray="12.211922322645313 276.81460180761565" stroke-dashoffset="-15.211922322645313" transform="rotate(-90 820 740)"/><circle cx="820" cy="740" r="46" fill="none" stroke="#34D399" stroke-width="8" stroke-dasharray="12.211922322645313 276.81460180761565" stroke-dashoffset="-30.423844645290625" transform="rotate(-90 820 740)"/><circle cx="820" cy="740" r="46" fill="none" stroke="#F87171" stroke-width="8" stroke-dasharray="12.211922322645313 276.81460180761565" stroke-dashoffset="-45.635766967935936" transform="rotate(-90 820 740)"/><circle cx="820" cy="740" r="46" fill="none" stroke="#FBBF24" stroke-width="8" stroke-dasharray="12.211922322645313 276.81460180761565" stroke-dashoffset="-60.84768929058125" transform="rotate(-90 820 740)"/><circle cx="820" cy="740" r="46" fill="none" stroke="#34D399" stroke-width="8" stroke-dasharray="12.211922322645313 276.81460180761565" stroke-dashoffset="-76.05961161322656" transform="rotate(-90 820 740)"/><circle cx="820" cy="740" r="46" fill="none" stroke="#F87171" stroke-width="8" stroke-dasharray="12.211922322645313 276.81460180761565" stroke-dashoffset="-91.27153393587187" transform="rotate(-90 820 740)"/><circle cx="820" cy="740" r="46" fill="none" stroke="#2A2E36" stroke-width="8" stroke-dasharray="12.211922322645313 276.81460180761565" stroke-dashoffset="-106.4834562585172" transform="rotate(-90 820 740)"/><circle cx="820" cy="740" r="46" fill="none" stroke="#F87171" stroke-width="8" stroke-dasharray="12.211922322645313 276.81460180761565" stroke-dashoffset="-121.6953785811625" transform="rotate(-90 820 740)"/><circle cx="820" cy="740" r="46" fill="none" stroke="#34D399" stroke-width="8" stroke-dasharray="12.211922322645313 276.81460180761565" stroke-dashoffset="-136.90730090380782" transform="rotate(-90 820 740)"/><circle cx="820" cy="740" r="46" fill="none" stroke="#FBBF24" stroke-width="8" stroke-dasharray="12.211922322645313 276.81460180761565" stroke-dashoffset="-152.11922322645313" transform="rotate(-90 820 740)"/><circle cx="820" cy="740" r="46" fill="none" stroke="#34D399" stroke-width="8" stroke-dasharray="12.211922322645313 276.81460180761565" stroke-dashoffset="-167.33114554909844" transform="rotate(-90 820 740)"/><circle cx="820" cy="740" r="46" fill="none" stroke="#F87171" stroke-width="8" stroke-dasharray="12.211922322645313 276.81460180761565" stroke-dashoffset="-182.54306787174374" transform="rotate(-90 820 740)"/><circle cx="820" cy="740" r="46" fill="none" stroke="#34D399" stroke-width="8" stroke-dasharray="12.211922322645313 276.81460180761565" stroke-dashoffset="-197.75499019438905" transform="rotate(-90 820 740)"/><circle cx="820" cy="740" r="46" fill="none" stroke="#FBBF24" stroke-width="8" stroke-dasharray="12.211922322645313 276.81460180761565" stroke-dashoffset="-212.9669125170344" transform="rotate(-90 820 740)"/><circle cx="820" cy="740" r="46" fill="none" stroke="#F87171" stroke-width="8" stroke-dasharray="12.211922322645313 276.81460180761565" stroke-dashoffset="-228.1788348396797" transform="rotate(-90 820 740)"/><circle cx="820" cy="740" r="46" fill="none" stroke="#34D399" stroke-width="8" stroke-dasharray="12.211922322645313 276.81460180761565" stroke-dashoffset="-243.390757162325" transform="rotate(-90 820 740)"/><circle cx="820" cy="740" r="46" fill="none" stroke="#2A2E36" stroke-width="8" stroke-dasharray="12.211922322645313 276.81460180761565" stroke-dashoffset="-258.60267948497034" transform="rotate(-90 820 740)"/><circle cx="820" cy="740" r="46" fill="none" stroke="#F87171" stroke-width="8" stroke-dasharray="12.211922322645313 276.81460180761565" stroke-dashoffset="-273.81460180761565" transform="rotate(-90 820 740)"/>
+  <circle cx="820" cy="740" r="34" fill="#1E2127"/>
+  <text x="820" y="748" text-anchor="middle" font-family="Onest" font-weight="700" font-size="22" fill="#F4F5F7">S</text>
+  <text x="900" y="722" font-family="Onest" font-size="20" fill="#9BA1AC">Every checked token wears its 19 checks</text>
+  <text x="900" y="750" font-family="Onest" font-size="20" fill="#9BA1AC">as a ring around its logo: green passed,</text>
+  <text x="900" y="778" font-family="Onest" font-size="20" fill="#9BA1AC">amber caution, red failed, grey no data.</text>
+
+  <text x="80" y="890" font-family="Onest" font-weight="600" font-size="26" fill="#F4F5F7">Colour</text>
+  
+  <rect x="80" y="910" width="200" height="132" rx="20" fill="#0B0C0F" stroke="#2A2E36" stroke-width="2"/>
+  <text x="98" y="954" font-family="Onest" font-weight="600" font-size="22" fill="#F4F5F7">Ink</text>
+  <text x="98" y="986" font-family="Onest" font-size="18" fill="#F4F5F7" opacity="0.8">#0B0C0F</text>
+  <text x="98" y="1022" font-family="Onest" font-size="16" fill="#F4F5F7" opacity="0.7">Canvas</text>
+  
+  <rect x="296" y="910" width="200" height="132" rx="20" fill="#15171C" stroke="#2A2E36" stroke-width="2"/>
+  <text x="314" y="954" font-family="Onest" font-weight="600" font-size="22" fill="#F4F5F7">Ink 900</text>
+  <text x="314" y="986" font-family="Onest" font-size="18" fill="#F4F5F7" opacity="0.8">#15171C</text>
+  <text x="314" y="1022" font-family="Onest" font-size="16" fill="#F4F5F7" opacity="0.7">Cards</text>
+  
+  <rect x="512" y="910" width="200" height="132" rx="20" fill="#F4F5F7" stroke="#2A2E36" stroke-width="2"/>
+  <text x="530" y="954" font-family="Onest" font-weight="600" font-size="22" fill="#0B0C0F">Fog</text>
+  <text x="530" y="986" font-family="Onest" font-size="18" fill="#0B0C0F" opacity="0.8">#F4F5F7</text>
+  <text x="530" y="1022" font-family="Onest" font-size="16" fill="#0B0C0F" opacity="0.7">Text, primary pill</text>
+  
+  <rect x="728" y="910" width="200" height="132" rx="20" fill="#3D8BFF" stroke="#2A2E36" stroke-width="2"/>
+  <text x="746" y="954" font-family="Onest" font-weight="600" font-size="22" fill="#0B0C0F">Seer azure</text>
+  <text x="746" y="986" font-family="Onest" font-size="18" fill="#0B0C0F" opacity="0.8">#3D8BFF</text>
+  <text x="746" y="1022" font-family="Onest" font-size="16" fill="#0B0C0F" opacity="0.7">Brand, links, focus</text>
+  
+  <rect x="944" y="910" width="200" height="132" rx="20" fill="#34D399" stroke="#2A2E36" stroke-width="2"/>
+  <text x="962" y="954" font-family="Onest" font-weight="600" font-size="22" fill="#0B0C0F">Pass</text>
+  <text x="962" y="986" font-family="Onest" font-size="18" fill="#0B0C0F" opacity="0.8">#34D399</text>
+  <text x="962" y="1022" font-family="Onest" font-size="16" fill="#0B0C0F" opacity="0.7">Check passed</text>
+  
+  <rect x="1160" y="910" width="200" height="132" rx="20" fill="#FBBF24" stroke="#2A2E36" stroke-width="2"/>
+  <text x="1178" y="954" font-family="Onest" font-weight="600" font-size="22" fill="#0B0C0F">Caution</text>
+  <text x="1178" y="986" font-family="Onest" font-size="18" fill="#0B0C0F" opacity="0.8">#FBBF24</text>
+  <text x="1178" y="1022" font-family="Onest" font-size="16" fill="#0B0C0F" opacity="0.7">Be careful</text>
+  
+  <rect x="1376" y="910" width="200" height="132" rx="20" fill="#F87171" stroke="#2A2E36" stroke-width="2"/>
+  <text x="1394" y="954" font-family="Onest" font-weight="600" font-size="22" fill="#0B0C0F">Fail</text>
+  <text x="1394" y="986" font-family="Onest" font-size="18" fill="#0B0C0F" opacity="0.8">#F87171</text>
+  <text x="1394" y="1022" font-family="Onest" font-size="16" fill="#0B0C0F" opacity="0.7">Check failed</text>
+
+  <text x="80" y="1120" font-family="Onest" font-weight="700" font-size="44" letter-spacing="-1" fill="#F4F5F7">Onest 700  $1,284.20</text>
+  <text x="620" y="1120" font-family="Onest" font-weight="600" font-size="30" fill="#F4F5F7">Onest 600 titles</text>
+  <text x="960" y="1120" font-family="Onest" font-size="24" fill="#9BA1AC">Onest 400 body, plain words.</text>
+  <text x="80" y="1180" font-family="Onest" font-size="18" fill="#9BA1AC">Type: Onest (SIL Open Font License). Numbers use tabular figures. Addresses use the system monospace.</text></svg>

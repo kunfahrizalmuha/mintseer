@@ -1,0 +1,21 @@
+{
+  "name": "mintseer-proxy",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Mintseer API proxy on Cloudflare Workers. Keeps the Coingecko API key out of the APK.",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "types": "wrangler types",
+    "typecheck": "tsc --noEmit",
+    "build:node": "esbuild node/server.ts --bundle --platform=node --format=esm --target=node20 --outfile=node-host/server.mjs",
+    "build:pages": "esbuild node/pages-function.ts --bundle --platform=neutral --format=esm --target=es2022 --outfile=pages-host/functions/[[path]].js",
+    "deploy:pages": "npm run build:pages && cd pages-host && wrangler pages deploy public --project-name mintseer-api --branch main"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.12",
+    "typescript": "^7.0.2",
+    "wrangler": "^4.171.0"
+  }
+}

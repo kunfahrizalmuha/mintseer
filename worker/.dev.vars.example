@@ -1,0 +1,3 @@
+COINGECKO_API_KEY=your-coingecko-pro-api-key
+# Optional. Empty uses the keyless lite-api.jup.ag endpoint.
+JUPITER_API_KEY=

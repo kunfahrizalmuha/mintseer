@@ -1,0 +1,236 @@
+import Ionicons from '@expo/vector-icons/Ionicons'
+import { type Href, useFocusEffect, useRouter } from 'expo-router'
+import { Fragment, useCallback, useEffect, useState } from 'react'
+import { AppState, Pressable, RefreshControl, ScrollView, View } from 'react-native'
+import { requestPinWidget } from 'react-native-android-widget'
+import { FadeInItem } from '@/features/shell/ui/motion'
+
+import { formatAge, formatPrice, formatSignedPercent } from '@/features/scan/util/format'
+import { ScanUiDivider, ScanUiSection } from '@/features/scan/ui/scan-ui-section'
+import { LEVEL, NUMERIC, STATUS } from '@/features/scan/ui/scan-ui-tokens'
+import { useTheme } from '@/features/shell/data-access/use-theme'
+import { TokenLogo } from '@/features/shell/ui/token-logo'
+
+import { alertsAllowed, requestAlertPermission } from './data-access/alerts'
+import { refreshWatchlist } from './data-access/refresh-watchlist'
+import {
+  FREE_WATCH_LIMIT,
+  isSeekerVerified,
+  removeWatch,
+  useWatchlist,
+  type WatchItem,
+} from './data-access/watchlist-store'
+import { updateWatchlistWidget, WATCHLIST_WIDGET } from './widget/widget-task-handler'
+import { WatchUiControls } from './watch-ui-controls'
+import { IconButton } from '@/features/shell/ui/icon-button'
+import { Text } from '@/features/shell/ui/text'
+
+function WatchRow({ item, onPress }: { item: WatchItem; onPress: () => void }) {
+  const { mutedColor } = useTheme()
+  const change = item.last.change24h
+  const tone =
+    change === null || change === 0
+      ? 'text-muted'
+      : change > 0
+        ? 'text-pass'
+        : 'text-fail'
+  const level = LEVEL[item.level]
+  return (
+    <Pressable
+      accessibilityHint="Opens the full check"
+      accessibilityLabel={`${item.symbol}, ${item.level} risk, ${formatPrice(item.last.priceUsd)}`}
+      accessibilityRole="button"
+      android_ripple={{ color: '#80808033' }}
+      className="min-h-16 flex-row items-center gap-3 px-4 py-3"
+      onPress={onPress}
+    >
+      <TokenLogo mint={item.mint} size={40} symbol={item.symbol} uri={item.imageUrl} />
+      <View className="flex-1 gap-0.5">
+        <Text className="text-base font-semibold text-foreground" numberOfLines={1}>
+          {item.symbol} <Text className="font-normal text-muted">{item.name}</Text>
+        </Text>
+        <Text className={`text-sm ${STATUS[level.status].textClass}`} style={NUMERIC}>
+          {item.level} risk · {item.score}/100
+        </Text>
+      </View>
+      <View className="items-end gap-0.5">
+        <Text className="text-base font-medium text-foreground" style={NUMERIC}>
+          {formatPrice(item.last.priceUsd)}
+        </Text>
+        <Text className={`text-sm ${tone}`} style={NUMERIC}>
+          {formatSignedPercent(change)} 24h
+        </Text>
+      </View>
+      <Ionicons color={mutedColor} name="chevron-forward" size={16} />
+    </Pressable>
+  )
+}
+
+export function WatchFeatureList() {
+  const router = useRouter()
+  const { tintColor } = useTheme()
+  const items = useWatchlist()
+  const [refreshing, setRefreshing] = useState(false)
+  const [message, setMessage] = useState<string | null>(null)
+  const [alertsOn, setAlertsOn] = useState<boolean | null>(null)
+  const seeker = isSeekerVerified()
+
+  useFocusEffect(
+    useCallback(() => {
+      void alertsAllowed().then(setAlertsOn)
+    }, []),
+  )
+  // Coming back from Android settings, where notifications may have just been switched on.
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') void alertsAllowed().then(setAlertsOn)
+    })
+    return () => sub.remove()
+  }, [])
+
+  const checkNow = async () => {
+    setRefreshing(true)
+    setMessage(null)
+    try {
+      const { alerts } = await refreshWatchlist({ notify: true })
+      await updateWatchlistWidget()
+      setMessage(
+        alerts.length
+          ? `${alerts.length} alert${alerts.length === 1 ? '' : 's'} sent.`
+          : 'Checked just now. Nothing crossed an alert line.',
+      )
+    } catch {
+      setMessage('Could not refresh right now. Check your connection and try again.')
+    } finally {
+      setRefreshing(false)
+    }
+  }
+
+  const addWidget = async () => {
+    const pinned = await requestPinWidget({ widgetName: WATCHLIST_WIDGET }).catch(() => false)
+    setMessage(
+      pinned
+        ? 'Confirm on the next screen to place the widget.'
+        : 'Long-press your home screen, tap Widgets, then find Mintseer.',
+    )
+  }
+
+  const newest = items.reduce((latest, item) => Math.max(latest, item.last.updatedAt), 0)
+
+  return (
+    <ScrollView
+      className="flex-1 bg-background"
+      contentContainerClassName="gap-6 px-4 pt-4 pb-10"
+      refreshControl={<RefreshControl onRefresh={() => void checkNow()} refreshing={refreshing} />}
+    >
+      <View className="gap-2">
+        <Text accessibilityRole="header" className="text-[23px] font-semibold text-foreground">
+          Watchlist
+        </Text>
+        <Text className="text-base leading-6 text-muted">
+          Mintseer checks these in the background and alerts you when the price moves 10%, pool money drops 25%, or
+          someone switches minting or freezing back on.
+        </Text>
+      </View>
+
+      {items.length ? (
+        <ScanUiSection
+          note={`${seeker ? `${items.length} watched` : `${items.length} of ${FREE_WATCH_LIMIT} free slots`}${newest ? ` · updated ${formatAge(new Date(newest).toISOString())} ago` : ''}`}
+          title="Tokens you watch"
+        >
+          {items.map((item, index) => (
+            <Fragment key={item.mint}>
+              {index > 0 ? <ScanUiDivider /> : null}
+              <FadeInItem index={index}>
+                <WatchRow
+                  item={item}
+                  onPress={() => router.push({ params: { mint: item.mint }, pathname: '/token/[mint]' })}
+                />
+                <WatchUiControls item={item} pinned={index === 0} />
+              </FadeInItem>
+            </Fragment>
+          ))}
+        </ScanUiSection>
+      ) : (
+        <FadeInItem className="items-center gap-3 rounded-xl border border-dashed border-border px-5 py-8">
+          <View className="h-14 w-14 items-center justify-center rounded-full bg-brand/10">
+            <Ionicons color={tintColor} name="eye-outline" size={28} />
+          </View>
+          <Text className="text-base font-semibold text-foreground">Nothing watched yet</Text>
+          <Text className="text-center text-sm leading-5 text-muted">
+            Check a token, then tap Watch. It shows up here and on your home-screen widget.
+          </Text>
+          <View className="w-full gap-2 pt-1">
+            <IconButton icon="search" label="Check a token" onPress={() => router.navigate('/')} />
+            <IconButton
+              icon="compass-outline"
+              label="Find one in Explore"
+              onPress={() => router.navigate('/discover' as Href)}
+              variant="secondary"
+            />
+          </View>
+        </FadeInItem>
+      )}
+
+      <View className="gap-3">
+        {items.length ? (
+          <IconButton
+            icon={refreshing ? 'hourglass-outline' : 'refresh'}
+            isDisabled={refreshing}
+            label={refreshing ? 'Checking...' : 'Check all now'}
+            onPress={() => void checkNow()}
+          />
+        ) : null}
+        <IconButton
+          onPress={() => void addWidget()}
+          size="lg"
+          variant="secondary"
+          icon="apps-outline"
+          label="Add widget to home screen"
+        />
+        {message ? (
+          <Text accessibilityLiveRegion="polite" className="text-sm text-muted">
+            {message}
+          </Text>
+        ) : null}
+      </View>
+
+      <View className="gap-2 rounded-3xl bg-surface p-4">
+        <Text className="text-base font-semibold text-foreground">
+          Alerts are {alertsOn === null ? '...' : alertsOn ? 'on' : 'off'}
+        </Text>
+        {alertsOn === false ? (
+          <IconButton
+            onPress={() => void requestAlertPermission(true).then(setAlertsOn)}
+            variant="secondary"
+            icon="notifications-outline"
+            label="Turn on alerts"
+          />
+        ) : (
+          <Text className="text-sm leading-5 text-muted">
+            Android runs background checks about every 15 minutes or later to save battery.
+          </Text>
+        )}
+        {!seeker ? (
+          <Text className="text-sm leading-5 text-muted">
+            Seeker owners watch without a limit: connect the wallet that holds your Seeker Genesis Token.
+          </Text>
+        ) : (
+          <Text className="text-sm font-medium text-pass">
+            Seeker verified: no watch limit.
+          </Text>
+        )}
+      </View>
+
+      {items.length ? (
+        <Pressable
+          accessibilityRole="button"
+          className="min-h-12 justify-center self-start"
+          onPress={() => items.forEach((x) => removeWatch(x.mint))}
+        >
+          <Text className="text-sm text-fail">Remove all watched tokens</Text>
+        </Pressable>
+      ) : null}
+    </ScrollView>
+  )
+}

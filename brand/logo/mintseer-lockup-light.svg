@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="300" viewBox="0 0 1200 300"><rect width="1200" height="300" fill="#FFFFFF"/>
+     <g transform="translate(40 40) scale(0.3125) translate(-160 -290)"><g transform="translate(512 511) scale(1) translate(-512 -511) translate(0 -46)">
+    <path d="M206 548 C 312 330, 712 330, 818 548" fill="none" stroke="#0B0C0F" stroke-width="62" stroke-linecap="round"/>
+    <circle cx="512" cy="600" r="132" fill="none" stroke="#2563EB" stroke-width="58" stroke-dasharray="48 21.1" transform="rotate(-90 512 600)"/>
+    <circle cx="512" cy="600" r="50" fill="#0B0C0F"/>
+  </g></g>
+     <text x="300" y="186" font-family="Onest" font-weight="600" font-size="128" letter-spacing="-3" fill="#0B0C0F">mintseer</text></svg>

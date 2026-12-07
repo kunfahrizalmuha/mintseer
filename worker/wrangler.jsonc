@@ -1,0 +1,22 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "mintseer-proxy",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "observability": {
+    "enabled": true,
+  },
+  // Per client IP, per Cloudflare location. Protects the Coingecko quota from abuse.
+  "ratelimits": [
+    {
+      "name": "RATE_LIMITER",
+      "namespace_id": "1001",
+      "simple": {
+        "limit": 120,
+        "period": 60,
+      },
+    },
+  ],
+  // Secrets (never in this file): COINGECKO_API_KEY
+  // Local dev: put it in .dev.vars. Production: npx wrangler secret put COINGECKO_API_KEY
+}

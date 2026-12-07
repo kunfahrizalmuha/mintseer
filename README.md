@@ -1,0 +1,224 @@
+<p align="center">
+  <img src="brand/logo/mintseer-lockup-dark.png" width="360" alt="Mintseer">
+</p>
+
+<h3 align="center">Check a Solana token before you buy it.</h3>
+
+<p align="center">
+  An Android app for the Solana Seeker. 19 safety checks in plain words, alerts while you sleep, and dApps that
+  connect through your own wallet. Mintseer never holds a key.
+</p>
+
+<p align="center">
+  <a href="https://github.com/kunfahrizalmuha/mintseer/releases/latest/download/Mintseer.apk"><b>Download the APK</b></a>
+  &nbsp;·&nbsp;
+  <a href="https://kunfahrizalmuha.github.io/mintseer/">Website</a>
+  &nbsp;·&nbsp;
+  <a href="#run-it-yourself">Build it yourself</a>
+  &nbsp;·&nbsp;
+  <a href="#security">Security</a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/kunfahrizalmuha/mintseer/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/kunfahrizalmuha/mintseer?color=3D8BFF&label=release"></a>
+  <img alt="Platform: Android 7 or newer" src="https://img.shields.io/badge/Android-7%2B-34D399">
+  <a href="LICENSE"><img alt="License: Apache 2.0" src="https://img.shields.io/badge/license-Apache%202.0-9BA1AC"></a>
+</p>
+
+<p align="center">
+  <img src="docs/screens/scan-home.webp" width="200" alt="Scan home with intro banners and the token address field">
+  <img src="docs/screens/report.webp" width="200" alt="A token check of Jupiter: Looks OK, risk 15 of 100">
+  <img src="docs/screens/checks.webp" width="200" alt="Token safety and trading checks, each explained in a sentence">
+  <img src="docs/screens/browser-wallets.webp" width="200" alt="Raydium's wallet list inside Mintseer, with Mintseer listed">
+</p>
+
+## What it is
+
+Point the camera at a token QR code, paste an address or tap a trending token. In a few seconds Mintseer runs 19
+checks on CoinGecko, Jupiter and Solana data and answers in plain words: **Looks OK**, **Be careful**, **Risky** or
+**Avoid**. Then you can watch the token in the background, get an alert when something changes, see it on a
+home-screen widget, and buy or sell it through your own wallet.
+
+Built for the Superteam Earn Long Tail hackathon, Solana Mobile track (Seeker Mobile Apps with CoinGecko Data).
+The whole project was built from December 1, 2026 onwards.
+
+## Download and verify
+
+1. Download [`Mintseer.apk`](https://github.com/kunfahrizalmuha/mintseer/releases/latest/download/Mintseer.apk)
+   from the latest release (Android 7 or newer, about 93 MB).
+2. Open it on your phone and allow installs from your browser when Android asks.
+3. Optional: check that the APK is signed with the Mintseer release key. The Android SDK's `apksigner` must print
+   this SHA-256 certificate fingerprint:
+
+```
+apksigner verify --print-certs Mintseer.apk
+67:94:C5:34:73:76:8D:0F:57:DE:D8:5E:D7:3C:88:F9:34:7E:4B:04:75:A8:3F:81:AC:C6:3C:8E:21:40:D1:4A
+```
+
+## Why it only makes sense on a phone
+
+- **Camera:** scan a token QR code, a Solana Pay code or an explorer link and the check starts.
+- **Push alerts in the background:** price moves, pool money draining, or minting or freezing switched back on.
+- **Home-screen widgets:** a watchlist widget and a square single-token widget that stay current.
+- **Haptics:** the phone buzzes differently for a safe and a dangerous result.
+- **App shortcuts:** long-press the icon for Scan QR code, Watchlist or New tokens.
+- **Wallet in your pocket:** connect Phantom, Solflare or the Seeker wallet with Mobile Wallet Adapter and sign there.
+
+## Features
+
+| Area | What it does |
+|---|---|
+| Scan | 19 checks with a risk score from 0 to 100, a verdict in plain words, the "assay strip" summary, an animated chart of price or market cap (1H to 90D, with volume, drag to read any point), recent trades and the most active traders, market stats, top holders, trading pools, links, and what changed since your last check. Every section can be hidden or shown, and the app remembers the choice |
+| Updates | When a new version is published, the home screen shows an update card with what's new, and the background check sends one notification per version |
+| Explore | Token search by name or symbol, "Hot right now" (most buyers in the last hour), trending and new Solana pools with quick risk flags and rank badges, top Solana coins, tokenized stocks (RWA) with their Solana tokens, and crypto news |
+| Watch | Background checks every 15 minutes or so, local alerts, two home-screen widgets |
+| Wallet | Several wallets (connected or watch-only), total value in any currency, holdings with logos, DEX trade history, receive (QR), send SOL, swap, Wallet X-ray of any address |
+| Trade | Buy and sell any token through Jupiter, signed in your wallet with Mobile Wallet Adapter |
+| Browser | Tabs with page previews, recents, bookmarks, and 23 verified Solana sites. Every address gets a site check: official sites show a green shield, lookalike phishing addresses (`jup-ag.com`, `phantom-wallet.claim.io`) get a red warning and a prompt before any wallet connect. Every page sees a "Mintseer" wallet (Wallet Standard): connecting and signing open your wallet app (Seed Vault on Seeker, Phantom, Solflare) through Mobile Wallet Adapter, so dApps such as pump.fun work without leaving the app. Wallet buttons that would open a download page open the wallet app instead |
+| Settings | Display currency (every fiat currency CoinGecko supports), network, alert thresholds, theme, app lock with biometrics, hide balances, activity log, erase data |
+| Seeker | Shows the wallet's `.skr` name and a "Seeker verified" badge for Seeker Genesis Token holders, who get an unlimited watchlist |
+
+## The 19 checks
+
+Printing new tokens, freezing your tokens, hidden Token-2022 rules, honeypot test, selling it back, money in trading
+pools, price impact of a buy, swap price versus market, trading activity, buyers versus sellers, real or fake
+trading, big holders, creator's share, holders joining or leaving, real token or copycat, trust score, token age,
+listed on CoinGecko, website and socials. A failed check adds its weight to the score, a caution adds a third, a check
+without data adds nothing and is shown as "No data". Mint and freeze authority and Token-2022 extensions are read
+straight from the mint account on Solana; CoinGecko's flags are a cross-check.
+
+## How the CoinGecko API is used
+
+CoinGecko data drives every screen. All calls go through the Mintseer proxy (see below), never from the app with a key.
+
+| Feature | CoinGecko endpoints |
+|---|---|
+| Token check | `/onchain/networks/solana/tokens/{address}`, `/tokens/{address}/info` (security: mint and freeze authority, honeypot, GT score, holder distribution, creator holding), `/tokens/{address}/pools`, `/tokens/{address}/top_holders`, `/tokens/{address}/holders_chart`, `/tokens/{address}/trades`, `/onchain/simple/networks/solana/token_price/{addresses}`, `/onchain/search/pools` (copycat check) |
+| Price chart | `/onchain/networks/solana/tokens/{address}/ohlcv/{timeframe}` |
+| Watchlist, alerts, widgets | `/onchain/networks/solana/tokens/multi/{addresses}` |
+| Explore | `/onchain/search/pools` (token search), `/onchain/networks/solana/trending_pools`, `/new_pools`, `/coins/markets` (Solana ecosystem), `/coins/{id}`, `/rwas/markets`, `/rwas/{id}`, `/news` |
+| Wallet | `/onchain/wallets/{address}/balances`, `/onchain/wallets/{address}/pnl`, `/onchain/networks/solana/wallets/{address}/trades` |
+| Currency | `/exchange_rates` |
+
+CoinGecko is credited wherever its data is shown, with a link to CoinGecko.
+
+Tokens minted minutes ago often have no CoinGecko image yet. For those, the logo comes from Jupiter's token list
+(`/v1/icons`, batched and cached) and, failing that, from the token's own on-chain metadata (Metaplex or Token-2022).
+
+## How Solana Mobile is used
+
+- Built from the official `expo-kit-wallet` template (`npx solana-mobile@latest create`).
+- **Mobile Wallet Adapter** connects the wallet and signs: Sign In With Solana, message signing, Jupiter swaps
+  (Mintseer builds the transaction, the wallet signs it, Mintseer submits it), and SOL transfers.
+- **In-app browser:** pages see a "Mintseer" Wallet Standard wallet, and every connect and signing request goes to
+  the user's wallet app through Mobile Wallet Adapter.
+- **Seeker identity:** `.skr` primary domain and Seeker Genesis Token checks from the Solana Mobile packages.
+- Mintseer never stores private keys or recovery phrases. Keys stay in the wallet app or the Seeker Seed Vault.
+
+## Architecture
+
+```
+Android app (Expo, React Native, Solana Kit)          Cloudflare Worker proxy (worker/)
+  scan, explore, watch, wallet, trade, browser  --->    /v1/cg/*      allowlisted CoinGecko paths, cached
+  background task + widgets + local alerts               /v1/jup/quote Jupiter quotes, cached
+  Mobile Wallet Adapter for every signature              /v1/jup/swap  builds an unsigned swap transaction
+                                                         /v1/icons     logos for tokens too new for CoinGecko
+  Solana RPC: direct first, proxy when unreachable       /v1/rpc       Solana JSON-RPC, method allowlist
+                                                         per-IP rate limit, API key held as a secret
+  races two hosts: workers.dev and pages.dev             same code on Cloudflare Pages (backup host)
+```
+
+The proxy only forwards an allowlist of read-only paths, so the CoinGecko key cannot be used for anything else, and
+the key never ships in the APK.
+
+The same proxy code also runs as a Cloudflare Pages Function on `*.pages.dev`, because some mobile networks (for
+example some Indonesian carriers) block `*.workers.dev`. On launch the app asks both hosts for `/health`, keeps
+the first one that answers, and switches to the other if it stops answering. Both hosts share the same allowlist,
+rate limit and key handling (`worker/node/pages-function.ts`, built with `npm run build:pages`).
+
+Solana RPC calls go straight to the public RPC host first. Some networks cannot resolve or reach
+`api.mainnet-beta.solana.com`, so a failed call is retried through `/v1/rpc` on the proxy (PublicNode first, because
+the Solana Foundation host refuses Cloudflare addresses), and the app keeps using the proxy for ten minutes before it
+tries the direct host again (`src/features/api/solana-rpc.ts`).
+
+## Security
+
+Mintseer reads public data and asks your wallet for every signature. It has no field for a recovery phrase or a
+private key, and no account to sign up for.
+
+| Area | What protects you |
+|---|---|
+| Keys | Every signature happens in your wallet app through Mobile Wallet Adapter (Seed Vault on Seeker, Phantom, Solflare). Mintseer stores public addresses only. |
+| Swaps | Before your wallet opens, Mintseer decodes the swap Jupiter built and stops it unless you pay the fee, you are the only signer, and every instruction calls Jupiter or a standard Solana program (System, Token, Token-2022, associated token accounts, compute budget, memo). |
+| Sending SOL | The recipient must be a plain wallet address (or the recipient of a `solana:` payment link). Token mints and token accounts are refused, and the full address is shown for confirmation. |
+| In-app browser | Every address gets a site check. Lookalike, non-Latin (`xn--`) and unencrypted sites get a warning before connecting and again before signing. A site is connected only after you approve it, and a site's own Disconnect forgets it. Pages cannot open other apps without asking you. |
+| Wallet bridge | Each page gets its own secret, so a frame inside a page cannot pose as the page. The page never sees a key; your wallet app shows every request. |
+| Proxy | The CoinGecko key is a server secret, never in the APK. Only allowlisted read-only paths and parameter names are forwarded, Jupiter requests are validated, Solana RPC has a method allowlist, request bodies are capped, and there is a per-client rate limit (per /64 for IPv6). No CORS, so web pages cannot use it. |
+| Updates | The update card only opens this repository's GitHub releases, whatever the server says. |
+| Privacy | No analytics, ads or crash reporters. Watchlist, history and settings stay on the phone, and Android cloud backup is off. |
+
+The wallet app is still the final check: read what it shows before you approve. Mintseer gives information, not
+financial advice. To report a security problem, see [SECURITY.md](SECURITY.md).
+
+## Design and brand
+
+The brand kit lives in [`brand/`](brand/BRAND.md): the mark (an eye whose iris is the assay ring), lockups, app icon,
+palette and type (Onest). The design contract is [`DESIGN.md`](DESIGN.md). Every token checked on the phone wears
+its 19 checks as a ring around its logo, everywhere that logo appears.
+
+## Run it yourself
+
+Requirements: Node 20 or newer, JDK 17, Android SDK, an Android device or emulator, and a Mobile Wallet Adapter
+wallet (for testing, the Fake Wallet from the Solana Mobile docs).
+
+```bash
+# 1. Proxy
+cd worker
+npm install
+cp .dev.vars.example .dev.vars        # put your CoinGecko Pro API key in it
+npx wrangler dev                       # local, or: npx wrangler deploy && npx wrangler secret put COINGECKO_API_KEY
+
+# 2. App
+cd ..
+npm install
+cp .env.example .env                   # EXPO_PUBLIC_API_URL = your proxy URL
+npm run android                        # builds the development client and starts it
+```
+
+On Windows, if the native build fails with `ninja: error: mkdir`, install CMake 3.31.6 from the Android SDK
+Manager and set `ANDROID_CMAKE_DIR` to its folder before `npx expo prebuild`.
+
+## Shipping an update
+
+1. Raise `expo.version` and `expo.android.versionCode` in `app.json`, build the release APK and publish it as a
+   GitHub release with the asset named `Mintseer.apk`.
+2. Announce it: edit `worker/src/app-version.ts` (version, versionCode, download URL, notes) and redeploy both
+   hosts, or set the same JSON as the `APP_LATEST_JSON` secret on each host without changing code.
+3. Every installed copy older than that version code shows the update card on the home screen, and the background
+   check sends one notification per new version (at most twice a day). The route `/v1/app/latest` is never cached.
+
+## Try it as a judge
+
+1. Install [`Mintseer.apk`](https://github.com/kunfahrizalmuha/mintseer/releases/latest) and, on an emulator, the Fake Wallet APK.
+2. Scan tab: tap **SKR** and then the **SKR?** copy under Try one. The copy fails the copycat check.
+3. Tap **Watch token**, allow notifications, then add the widget from the Watch tab.
+4. Wallet tab: **Connect wallet** (Fake Wallet), then Settings, Wallet actions to sign a message or sign in.
+5. Explore, Stocks: open a tokenized stock and check its Solana token.
+
+## Project layout
+
+| Path | What is there |
+|---|---|
+| `src/app/` | Screens and navigation (Expo Router): Scan, Explore, Watch, Wallet, Browser, Settings |
+| `src/features/scan/` | The 19 checks (`util/risk-rules.ts`), CoinGecko and Solana data loading, the report UI |
+| `src/features/browser/` | In-app browser, site check, the Wallet Standard bridge to Mobile Wallet Adapter |
+| `src/features/trade/`, `src/features/portfolio/` | Jupiter swaps with the transaction check, wallet, send and receive |
+| `src/features/api/` | Proxy client with two hosts, Solana RPC with direct-then-proxy fallback |
+| `worker/` | Cloudflare Worker proxy (also runs as a Pages Function and a Node server) |
+| `brand/`, `DESIGN.md` | Brand kit and design contract |
+| `docs/` | The project website (GitHub Pages) |
+
+## Data and credits
+
+Market, onchain, RWA and news data provided by [CoinGecko](https://www.coingecko.com/en/api). Swap routes by
+[Jupiter](https://jup.ag). Mintseer gives information, not financial advice.
