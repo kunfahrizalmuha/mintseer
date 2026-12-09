@@ -9,11 +9,12 @@ export const APP_LATEST = {
     'Wallet X-ray for your wallet or any other address: value, profit, risk and recent trades.',
     'Nine home screen widgets, now with token logos, 24 hour charts and market cap.',
     'New widgets: a large token chart and a feed of the traders you follow.',
+    'The how-to tour now also shows copy traders and Wallet X-ray.',
   ],
   publishedAt: '2026-12-10',
   url: 'https://github.com/kunfahrizalmuha/mintseer/releases/latest',
-  version: '1.3.0',
-  versionCode: 5,
+  version: '1.3.1',
+  versionCode: 6,
 }
 
 type Latest = typeof APP_LATEST

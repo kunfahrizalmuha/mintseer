@@ -179,7 +179,7 @@ section { padding-block: 88px; border-top: 1px solid #16181D; }
 .more span { color: var(--slate); font-size: 16px; }
 
 /* Tour: real screen recordings, three across. */
-.tour { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin-top: 44px; }
+.tour { display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px 24px; margin-top: 44px; }
 @media (max-width: 800px) { .tour { grid-template-columns: 1fr; max-width: 360px; margin-inline: auto; } }
 .tour figure { margin: 0; }
 .tour img { width: 100%; border-radius: 24px; border: 1px solid var(--border); background: var(--surface); }
@@ -280,7 +280,7 @@ footer { border-top: 1px solid #16181D; padding-block: 48px 64px; color: var(--s
             <a class="btn btn-raised" href="https://github.com/kunfahrizalmuha/mintseer">Read the source</a>
             </div>
           <ul class="facts" aria-label="Release facts">
-            <li>Version 1.3.0</li>
+            <li>Version 1.3.1</li>
             <li>Android 7 or newer</li>
             <li>93 MB</li>
             <li>Apache 2.0</li>
@@ -319,7 +319,7 @@ footer { border-top: 1px solid #16181D; padding-block: 48px 64px; color: var(--s
         <div class="wrap hero">
           <div>
             <p class="slide-title">Made for people new to crypto.</p>
-            <p class="lede">A five-step tour with recordings of the real app. If the phone has no wallet yet, a guide helps you <strong>install one and create it</strong> in three steps.</p>
+            <p class="lede">A seven-step tour with recordings of the real app. If the phone has no wallet yet, a guide helps you <strong>install one and create it</strong> in three steps.</p>
             <div class="actions">
             <a class="btn btn-primary" href="#get">How to install</a>
             <a class="btn btn-raised" href="#tour">Watch the recordings</a>
@@ -522,6 +522,18 @@ footer { border-top: 1px solid #16181D; padding-block: 48px 64px; color: var(--s
         <figure>
           <img src="gifs/browser.gif" width="330" height="440" loading="lazy" alt="Screen recording: Jupiter in the Mintseer browser, connecting through the Mintseer wallet.">
           <figcaption><strong>Use dApps safely</strong><span>Pick Mintseer in a site's wallet list and approve in your own wallet.</span></figcaption>
+        </figure>
+        <figure>
+          <img src="gifs/copy.gif" width="330" height="440" loading="lazy" alt="Screen recording: the busiest traders, a followed trader with Copy buttons, and the swap a copy opens.">
+          <figcaption><strong>Follow and copy traders</strong><span>An alert when a wallet you follow trades, and one tap to copy it. Your wallet approves each copy.</span></figcaption>
+        </figure>
+        <figure>
+          <img src="gifs/xray.gif" width="330" height="440" loading="lazy" alt="Screen recording: choosing a wallet to X-ray and reading its value, profit and holdings.">
+          <figcaption><strong>X-ray any wallet</strong><span>Value, profit, risky holdings and recent trades of your wallet or any address.</span></figcaption>
+        </figure>
+        <figure>
+          <img src="gifs/wallet.gif" width="330" height="440" loading="lazy" alt="Screen recording: connecting a wallet in Mintseer.">
+          <figcaption><strong>Connect your wallet</strong><span>Seed Vault on a Seeker, Phantom or Solflare. Your keys stay there.</span></figcaption>
         </figure>
       </div>
       <div class="gallery">

@@ -9,7 +9,7 @@ import { ActionButton, CloseButton } from '@/features/shell/ui/action-button'
 import { Popup } from '@/features/shell/ui/sheet'
 import { Text } from '@/features/shell/ui/text'
 
-// The "how to use Mintseer" tour: a popup with five slides, each a short screen recording of the real app. It opens
+// The "how to use Mintseer" tour: a popup with seven slides, each a short screen recording of the real app. It opens
 // on launch until the user ticks "Do not show again", and any time from Settings or the ? button on the Scan home.
 
 type Slide = { key: string; title: string; body: string; gif: ImageSourcePropType }
@@ -28,10 +28,22 @@ const SLIDES: Slide[] = [
     title: 'Read the answer',
   },
   {
-    body: 'Tap Watch on a report. Then set your own price, market cap and update alerts, and add a widget to your home screen.',
+    body: 'Tap Watch on a report. Then set your own price, market cap and update alerts, and add widgets with logos and charts to your home screen.',
     gif: require('./gifs/watch.gif'),
     key: 'watch',
     title: 'Watch it and get alerts',
+  },
+  {
+    body: 'In the Watch tab, follow any wallet or one of the busiest traders. You get an alert when they trade, and one tap copies it. Your wallet approves every copy.',
+    gif: require('./gifs/copy.gif'),
+    key: 'copy',
+    title: 'Follow and copy traders',
+  },
+  {
+    body: 'Tap X-ray and pick your wallet or paste any address. See its value, profit, risky holdings and recent trades before you follow it.',
+    gif: require('./gifs/xray.gif'),
+    key: 'xray',
+    title: 'X-ray any wallet',
   },
   {
     body: 'Connect Phantom, Solflare or the Seeker wallet to buy, sell and send. No wallet yet? Mintseer shows you how to get one. Your keys stay in your wallet.',

@@ -63,7 +63,7 @@ Every image below is a real screen from the app.
 | How-to tour | No wallet yet? | Where links open |
 |:---:|:---:|:---:|
 | <img src="docs/screens/tour.webp" width="230" alt="The how-to tour popup with a screen recording, Skip, Next and Do not show again"> | <img src="docs/screens/wallet-help.webp" width="230" alt="A guide to install Phantom, Solflare or Backpack and create a wallet"> | <img src="docs/screens/link-chooser.webp" width="230" alt="A popup asking whether to open a link in the Mintseer browser or the phone's browser"> |
-| Five steps with recordings | Install one and create it in 3 steps | Your choice, changeable in Settings |
+| Seven steps with recordings | Install one and create it in 3 steps | Your choice, changeable in Settings |
 
 | Copy traders | Wallet X-ray | Watchlist widget |
 |:---:|:---:|:---:|
@@ -71,7 +71,8 @@ Every image below is a real screen from the app.
 | Alerts when they trade, one tap to copy | Any wallet: value, profit, risk | Logos, sparklines, market cap |
 
 <p align="center">
-  <img src="docs/gifs/wallet.gif" width="230" alt="Screen recording: connecting a wallet">
+  <img src="docs/gifs/copy.gif" width="230" alt="Screen recording: the busiest traders, following one, and copying a trade">
+  <img src="docs/gifs/xray.gif" width="230" alt="Screen recording: picking a wallet to X-ray and reading the result">
   <img src="docs/gifs/browser.gif" width="230" alt="Screen recording: connecting Jupiter through the Mintseer wallet in the browser">
 </p>
 
@@ -108,7 +109,7 @@ apksigner verify --print-certs Mintseer.apk
 | Copy traders | Follow any wallet, or pick one from the busiest traders in today's trending tokens. Background checks send an alert when a followed wallet buys or sells (filter by size and side), and each trade has a Copy button that opens the same swap for your own wallet to approve. Nothing is traded automatically |
 | Wallet X-ray | Pick one of your wallets or paste any address: total value, realized and unrealized profit, share of value in hard-to-sell tokens, holdings with logos, and recent trades. Follow or copy the wallet from there |
 | Shortcuts and links | The round shortcuts on the Scan home are yours to pick: add or remove any of 17 (News, Stocks, Top, New, Swap, Send, Receive and more). A token report has jump buttons to each of its parts. Website links ask once whether to open in the Mintseer browser (always a new tab) or the phone's browser, and the choice can be changed in Settings; social links open their own app. The browser warns when the phone's Android System WebView is too old to draw modern dApps correctly |
-| First run | A five-step "how to use" tour with screen recordings of the app (skip, close, "Do not show again"; reopen it from the ? button or Settings). The Try one row shows a new mix of real tokens every time, including live trending ones. With no wallet app on the phone, connecting opens a guide to install Phantom, Solflare or Backpack and create a wallet |
+| First run | A seven-step "how to use" tour with screen recordings of the app (skip, close, "Do not show again"; reopen it from the ? button or Settings). The Try one row shows a new mix of real tokens every time, including live trending ones. With no wallet app on the phone, connecting opens a guide to install Phantom, Solflare or Backpack and create a wallet |
 | Wallet | Several wallets (connected or watch-only), total value in any currency, holdings with logos, DEX trade history, receive (QR), send SOL, swap, Wallet X-ray of any address |
 | Trade | Buy and sell any token through Jupiter, signed in your wallet with Mobile Wallet Adapter |
 | Browser | Tabs with page previews, recents, bookmarks, and 23 verified Solana sites. Every address gets a site check: official sites show a green shield, lookalike phishing addresses (`jup-ag.com`, `phantom-wallet.claim.io`) get a red warning and a prompt before any wallet connect. Every page sees a "Mintseer" wallet (Wallet Standard): connecting and signing open your wallet app (Seed Vault on Seeker, Phantom, Solflare) through Mobile Wallet Adapter, so dApps such as pump.fun work without leaving the app. Wallet buttons that would open a download page open the wallet app instead |

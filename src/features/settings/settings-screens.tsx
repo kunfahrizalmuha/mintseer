@@ -190,7 +190,7 @@ export function SettingsHome() {
         />
       </Group>
       <Group title="About">
-        <Row detail="A five-step tour with screen recordings" icon="help-circle-outline" label="How to use Mintseer" onPress={openTour} />
+        <Row detail="A short tour with screen recordings" icon="help-circle-outline" label="How to use Mintseer" onPress={openTour} />
         <Row
           detail="See what is new in this version"
           icon="information-circle-outline"
