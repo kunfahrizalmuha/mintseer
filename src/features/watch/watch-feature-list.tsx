@@ -2,7 +2,6 @@ import Ionicons from '@expo/vector-icons/Ionicons'
 import { type Href, useFocusEffect, useRouter } from 'expo-router'
 import { Fragment, useCallback, useEffect, useState } from 'react'
 import { AppState, Pressable, RefreshControl, ScrollView, View } from 'react-native'
-import { requestPinWidget } from 'react-native-android-widget'
 import { FadeInItem } from '@/features/shell/ui/motion'
 
 import { formatAge, formatPrice, formatSignedPercent } from '@/features/scan/util/format'
@@ -20,9 +19,10 @@ import {
   useWatchlist,
   type WatchItem,
 } from './data-access/watchlist-store'
-import { updateWatchlistWidget, WATCHLIST_WIDGET } from './widget/widget-task-handler'
+import { updateWatchlistWidget } from './widget/widget-task-handler'
 import { WatchUiControls } from './watch-ui-controls'
-import { IconButton } from '@/features/shell/ui/icon-button'
+import { WatchUiEmptyPopup, WatchUiWidgetPicker } from './watch-ui-widget-picker'
+import { ActionButton } from '@/features/shell/ui/action-button'
 import { Text } from '@/features/shell/ui/text'
 
 function WatchRow({ item, onPress }: { item: WatchItem; onPress: () => void }) {
@@ -106,14 +106,8 @@ export function WatchFeatureList() {
     }
   }
 
-  const addWidget = async () => {
-    const pinned = await requestPinWidget({ widgetName: WATCHLIST_WIDGET }).catch(() => false)
-    setMessage(
-      pinned
-        ? 'Confirm on the next screen to place the widget.'
-        : 'Long-press your home screen, tap Widgets, then find Mintseer.',
-    )
-  }
+  const [picker, setPicker] = useState<'widgets' | 'empty' | null>(null)
+  const addWidget = () => setPicker(items.length ? 'widgets' : 'empty')
 
   const newest = items.reduce((latest, item) => Math.max(latest, item.last.updatedAt), 0)
 
@@ -129,7 +123,7 @@ export function WatchFeatureList() {
         </Text>
         <Text className="text-base leading-6 text-muted">
           Mintseer checks these in the background and alerts you when the price moves 10%, pool money drops 25%, or
-          someone switches minting or freezing back on.
+          someone switches minting or freezing back on. Tap Edit alerts under a token to set your own.
         </Text>
       </View>
 
@@ -161,12 +155,12 @@ export function WatchFeatureList() {
             Check a token, then tap Watch. It shows up here and on your home-screen widget.
           </Text>
           <View className="w-full gap-2 pt-1">
-            <IconButton icon="search" label="Check a token" onPress={() => router.navigate('/')} />
-            <IconButton
-              icon="compass-outline"
+            <ActionButton icon="shield-checkmark" label="Check a token" onPress={() => router.navigate('/')} />
+            <ActionButton
+              iconRight="arrow-forward"
               label="Find one in Explore"
               onPress={() => router.navigate('/discover' as Href)}
-              variant="secondary"
+              tone="outline"
             />
           </View>
         </FadeInItem>
@@ -174,20 +168,14 @@ export function WatchFeatureList() {
 
       <View className="gap-3">
         {items.length ? (
-          <IconButton
+          <ActionButton
+            disabled={refreshing}
             icon={refreshing ? 'hourglass-outline' : 'refresh'}
-            isDisabled={refreshing}
             label={refreshing ? 'Checking...' : 'Check all now'}
             onPress={() => void checkNow()}
           />
         ) : null}
-        <IconButton
-          onPress={() => void addWidget()}
-          size="lg"
-          variant="secondary"
-          icon="apps-outline"
-          label="Add widget to home screen"
-        />
+        <ActionButton icon="apps" iconRight="chevron-forward" label="Add widget to home screen" onPress={addWidget} tone="soft" />
         {message ? (
           <Text accessibilityLiveRegion="polite" className="text-sm text-muted">
             {message}
@@ -200,11 +188,11 @@ export function WatchFeatureList() {
           Alerts are {alertsOn === null ? '...' : alertsOn ? 'on' : 'off'}
         </Text>
         {alertsOn === false ? (
-          <IconButton
-            onPress={() => void requestAlertPermission(true).then(setAlertsOn)}
-            variant="secondary"
-            icon="notifications-outline"
+          <ActionButton
+            icon="notifications"
             label="Turn on alerts"
+            onPress={() => void requestAlertPermission(true).then(setAlertsOn)}
+            tone="brand"
           />
         ) : (
           <Text className="text-sm leading-5 text-muted">
@@ -231,6 +219,8 @@ export function WatchFeatureList() {
           <Text className="text-sm text-fail">Remove all watched tokens</Text>
         </Pressable>
       ) : null}
+      <WatchUiWidgetPicker onClose={() => setPicker(null)} onResult={setMessage} open={picker === 'widgets'} />
+      <WatchUiEmptyPopup onClose={() => setPicker(null)} open={picker === 'empty'} />
     </ScrollView>
   )
 }

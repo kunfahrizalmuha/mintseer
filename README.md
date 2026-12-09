@@ -26,10 +26,9 @@
 </p>
 
 <p align="center">
-  <img src="docs/screens/scan-home.webp" width="200" alt="Scan home with intro banners and the token address field">
-  <img src="docs/screens/report.webp" width="200" alt="A token check of Jupiter: Looks OK, risk 15 of 100">
-  <img src="docs/screens/checks.webp" width="200" alt="Token safety and trading checks, each explained in a sentence">
-  <img src="docs/screens/browser-wallets.webp" width="200" alt="Raydium's wallet list inside Mintseer, with Mintseer listed">
+  <img src="docs/gifs/check.gif" width="230" alt="Screen recording: pasting a token address and getting the check">
+  <img src="docs/gifs/report.gif" width="230" alt="Screen recording: reading a token report from verdict to checks">
+  <img src="docs/gifs/watch.gif" width="230" alt="Screen recording: watching a token, editing its alerts and adding widgets">
 </p>
 
 ## What it is
@@ -41,6 +40,35 @@ home-screen widget, and buy or sell it through your own wallet.
 
 Built for the Superteam Earn Long Tail hackathon, Solana Mobile track (Seeker Mobile Apps with CoinGecko Data).
 The whole project was built from December 1, 2026 onwards.
+
+## A look around
+
+Every image below is a real screen from the app.
+
+| Check a token | Read the answer | Your shortcuts |
+|:---:|:---:|:---:|
+| <img src="docs/screens/scan-home.webp" width="230" alt="Scan home with intro banners and the address field"> | <img src="docs/screens/report.webp" width="230" alt="Jupiter's report: Looks OK, risk 15 of 100, with jump buttons to each part"> | <img src="docs/screens/shortcuts.webp" width="230" alt="Scan home shortcuts you can add and remove, recent checks and Try one"> |
+| Paste, scan a QR code or tap a banner | One word, a score and 19 explained checks | Add or remove any of 17 shortcuts |
+
+| Every check explained | Alerts per token | Watchlist |
+|:---:|:---:|:---:|
+| <img src="docs/screens/checks.webp" width="230" alt="Trading and holder checks, each one a sentence"> | <img src="docs/screens/alerts.webp" width="230" alt="The alert editor: targets, move size and direction, price updates, mute"> | <img src="docs/screens/watchlist.webp" width="230" alt="Two watched tokens with their alert settings"> |
+| Passed, caution, failed or no data | Price and market cap targets, moves, updates | Background checks and one tap to edit |
+
+| Home screen widgets | dApps in the browser | Connected sites |
+|:---:|:---:|:---:|
+| <img src="docs/screens/widgets.webp" width="230" alt="Token grid, biggest movers and token strip widgets on a home screen"> | <img src="docs/screens/browser-wallets.webp" width="230" alt="Raydium's wallet list inside Mintseer, with Mintseer listed"> | <img src="docs/screens/connected-apps.webp" width="230" alt="Connected apps showing which wallet Jupiter is connected with"> |
+| Seven designs | Pick Mintseer, approve in your wallet | Which wallet each site sees |
+
+| How-to tour | No wallet yet? | Where links open |
+|:---:|:---:|:---:|
+| <img src="docs/screens/tour.webp" width="230" alt="The how-to tour popup with a screen recording, Skip, Next and Do not show again"> | <img src="docs/screens/wallet-help.webp" width="230" alt="A guide to install Phantom, Solflare or Backpack and create a wallet"> | <img src="docs/screens/link-chooser.webp" width="230" alt="A popup asking whether to open a link in the Mintseer browser or the phone's browser"> |
+| Five steps with recordings | Install one and create it in 3 steps | Your choice, changeable in Settings |
+
+<p align="center">
+  <img src="docs/gifs/wallet.gif" width="230" alt="Screen recording: connecting a wallet">
+  <img src="docs/gifs/browser.gif" width="230" alt="Screen recording: connecting Jupiter through the Mintseer wallet in the browser">
+</p>
 
 ## Download and verify
 
@@ -59,7 +87,7 @@ apksigner verify --print-certs Mintseer.apk
 
 - **Camera:** scan a token QR code, a Solana Pay code or an explorer link and the check starts.
 - **Push alerts in the background:** price moves, pool money draining, or minting or freezing switched back on.
-- **Home-screen widgets:** a watchlist widget and a square single-token widget that stay current.
+- **Home-screen widgets:** seven designs, from a slim one-token strip to a four-token grid, that stay current.
 - **Haptics:** the phone buzzes differently for a safe and a dangerous result.
 - **App shortcuts:** long-press the icon for Scan QR code, Watchlist or New tokens.
 - **Wallet in your pocket:** connect Phantom, Solflare or the Seeker wallet with Mobile Wallet Adapter and sign there.
@@ -71,7 +99,9 @@ apksigner verify --print-certs Mintseer.apk
 | Scan | 19 checks with a risk score from 0 to 100, a verdict in plain words, the "assay strip" summary, an animated chart of price or market cap (1H to 90D, with volume, drag to read any point), recent trades and the most active traders, market stats, top holders, trading pools, links, and what changed since your last check. Every section can be hidden or shown, and the app remembers the choice |
 | Updates | When a new version is published, the home screen shows an update card with what's new, and the background check sends one notification per version |
 | Explore | Token search by name or symbol, "Hot right now" (most buyers in the last hour), trending and new Solana pools with quick risk flags and rank badges, top Solana coins, tokenized stocks (RWA) with their Solana tokens, and crypto news |
-| Watch | Background checks every 15 minutes or so, local alerts, two home-screen widgets |
+| Watch | Background checks every 15 minutes or so and local alerts. Each token has its own alert editor: price targets, market cap targets, a move alert (5 to 50%, up, down or both), regular price updates (every 15 minutes to daily) and a mute. Seven home-screen widget designs: watchlist, one token, token strip, biggest movers, token grid, risk check and ticker |
+| Shortcuts and links | The round shortcuts on the Scan home are yours to pick: add or remove any of 17 (News, Stocks, Top, New, Swap, Send, Receive and more). A token report has jump buttons to each of its parts. Website links ask once whether to open in the Mintseer browser (always a new tab) or the phone's browser, and the choice can be changed in Settings; social links open their own app. The browser warns when the phone's Android System WebView is too old to draw modern dApps correctly |
+| First run | A five-step "how to use" tour with screen recordings of the app (skip, close, "Do not show again"; reopen it from the ? button or Settings). The Try one row shows a new mix of real tokens every time, including live trending ones. With no wallet app on the phone, connecting opens a guide to install Phantom, Solflare or Backpack and create a wallet |
 | Wallet | Several wallets (connected or watch-only), total value in any currency, holdings with logos, DEX trade history, receive (QR), send SOL, swap, Wallet X-ray of any address |
 | Trade | Buy and sell any token through Jupiter, signed in your wallet with Mobile Wallet Adapter |
 | Browser | Tabs with page previews, recents, bookmarks, and 23 verified Solana sites. Every address gets a site check: official sites show a green shield, lookalike phishing addresses (`jup-ag.com`, `phantom-wallet.claim.io`) get a red warning and a prompt before any wallet connect. Every page sees a "Mintseer" wallet (Wallet Standard): connecting and signing open your wallet app (Seed Vault on Seeker, Phantom, Solflare) through Mobile Wallet Adapter, so dApps such as pump.fun work without leaving the app. Wallet buttons that would open a download page open the wallet app instead |

@@ -8,12 +8,17 @@ import { Fragment, type ReactNode, useEffect, useState } from 'react'
 import { Alert, AppState, Linking, Pressable, ScrollView, View } from 'react-native'
 import { useAppCluster } from '@/features/cluster/data-access/cluster-provider'
 import { clearRecentScans } from '@/features/scan/data-access/recent-scans'
-import { formatAge } from '@/features/scan/util/format'
+import { newTab } from '@/features/browser/data-access/browser-store'
+import { formatAge, shortAddress } from '@/features/scan/util/format'
 import { openLink, ScanUiDivider } from '@/features/scan/ui/scan-ui-section'
 import { useTheme } from '@/features/shell/data-access/use-theme'
 import { ShellUiThemeSwitcher } from '@/features/shell/ui/shell-ui-theme-switcher'
+import { LINK_MODE_LABEL } from '@/features/shell/data-access/open-link'
+import { openTour } from '@/features/tour/tour'
 import { requestAlertPermission, setDailyDigest } from '@/features/watch/data-access/alerts'
-import { isNewer, useLatestRelease } from '@/features/update/app-update'
+import { ActionButton } from '@/features/shell/ui/action-button'
+import { TokenLogo } from '@/features/shell/ui/token-logo'
+import { isNewer, RELEASES_URL, useLatestRelease } from '@/features/update/app-update'
 import { saveWatchlist } from '@/features/watch/data-access/watchlist-store'
 
 import {
@@ -126,7 +131,7 @@ export function SettingsHome() {
       <Group title="Wallets">
         <Row
           detail={`${items.length} wallet${items.length === 1 ? '' : 's'}`}
-          href={'/wallet/profiles' as Href}
+          href={'/settings/wallets' as Href}
           icon="wallet-outline"
           label="Manage wallets"
         />
@@ -151,6 +156,18 @@ export function SettingsHome() {
           label="Network"
         />
         <Row
+          detail={LINK_MODE_LABEL[settings.linkOpen ?? 'ask']}
+          icon="open-outline"
+          label="Open links with"
+          onPress={() =>
+            Alert.alert('Open links with', 'Websites from token reports and news. Social media always opens in its own app.', [
+              { onPress: () => updateSettings({ linkOpen: 'ask' }), text: LINK_MODE_LABEL.ask },
+              { onPress: () => updateSettings({ linkOpen: 'phone' }), text: LINK_MODE_LABEL.phone },
+              { onPress: () => updateSettings({ linkOpen: 'mintseer' }), text: LINK_MODE_LABEL.mintseer },
+            ])
+          }
+        />
+        <Row
           detail={`Price ${settings.alertPricePct}% · pool money ${settings.alertLiquidityPct}%`}
           href={'/settings/alerts' as Href}
           icon="notifications-outline"
@@ -173,10 +190,12 @@ export function SettingsHome() {
         />
       </Group>
       <Group title="About">
+        <Row detail="A five-step tour with screen recordings" icon="help-circle-outline" label="How to use Mintseer" onPress={openTour} />
         <Row
+          detail="See what is new in this version"
           icon="information-circle-outline"
           label={`Mintseer ${version}`}
-          detail="Check Solana tokens before you buy"
+          onPress={() => openLink(`${RELEASES_URL}/tag/v${version}`)}
         />
         <UpdateRow />
         <Row
@@ -427,42 +446,111 @@ export function AlertsScreen() {
 
 export function ConnectedAppsScreen() {
   const apps = useConnectedApps()
-  const { mutedColor } = useTheme()
+  const router = useRouter()
+  const { items, active } = useProfiles()
+  const { isLight, mutedColor, tintColor } = useTheme()
+  const red = isLight ? '#B91C1C' : '#F87171'
+  const host = (origin: string) => origin.replace(/^https?:\/\//, '').replace(/^www\./, '')
+  const open = (origin: string) => {
+    newTab(origin)
+    router.navigate('/browser' as Href)
+  }
+  const disconnect = (origin: string, name: string) =>
+    Alert.alert(`Disconnect ${host(origin)}?`, 'The site has to ask again before it sees your wallet or requests a signature.', [
+      { style: 'cancel', text: 'Keep' },
+      {
+        onPress: () => {
+          forgetConnectedApp(origin)
+          logEvent('browser', 'Disconnected wallet from site', name)
+        },
+        style: 'destructive',
+        text: 'Disconnect',
+      },
+    ])
   return (
     <ScrollView className="flex-1 bg-background" contentContainerClassName="gap-4 px-4 pt-4 pb-10">
       <Text className="text-sm leading-5 text-muted">
-        Sites that asked your wallet to connect from the Mintseer browser. Approvals live in your wallet app; forgetting
-        a site here only removes it from this list.
+        Sites you connected from the Mintseer browser, and the wallet each one sees. Tap a site to open it. A
+        disconnected site has to ask again.
       </Text>
       {apps.length ? (
         <View className="rounded-3xl bg-surface">
-          {apps.map((a, index) => (
-            <Fragment key={a.origin}>
-              {index > 0 ? <ScanUiDivider /> : null}
-              <View className="min-h-14 flex-row items-center gap-3 px-4 py-3">
-                <View className="flex-1">
-                  <Text className="text-base text-foreground">{a.name}</Text>
-                  <Text className="text-xs text-muted">
-                    {a.origin} · last used {formatAge(new Date(a.lastSeen).toISOString())} ago
-                  </Text>
-                </View>
+          {apps.map((a, index) => {
+            const profile = items.find((p) => p.address === a.wallet)
+            const walletLine = a.wallet
+              ? `${profile?.label ?? 'Wallet'} · ${shortAddress(a.wallet)}${a.wallet === active ? ' · in use now' : ''}`
+              : 'Wallet not recorded. Reconnect on the site to see it here.'
+            return (
+              <Fragment key={a.origin}>
+                {index > 0 ? <ScanUiDivider /> : null}
                 <Pressable
-                  accessibilityLabel={`Forget ${a.origin}`}
+                  accessibilityHint="Opens the site in the Mintseer browser"
+                  accessibilityLabel={`${a.name}, connected with ${walletLine}`}
                   accessibilityRole="button"
-                  className="h-12 w-12 items-center justify-center"
-                  onPress={() => forgetConnectedApp(a.origin)}
+                  android_ripple={{ color: '#80808026' }}
+                  className="gap-3 px-4 py-3.5"
+                  onPress={() => open(a.origin)}
                 >
-                  <Ionicons color={mutedColor} name="close-circle-outline" size={22} />
+                  <View className="flex-row items-center gap-3">
+                    <TokenLogo
+                      shape="rounded"
+                      size={44}
+                      symbol={a.name}
+                      uri={`https://www.google.com/s2/favicons?domain=${host(a.origin)}&sz=128`}
+                    />
+                    <View className="flex-1 gap-0.5">
+                      <Text className="text-base font-semibold text-foreground" numberOfLines={1}>
+                        {a.name}
+                      </Text>
+                      <Text className="text-xs text-muted" numberOfLines={1}>
+                        {host(a.origin)} · last used {formatAge(new Date(a.lastSeen).toISOString())} ago
+                      </Text>
+                    </View>
+                    <Ionicons color={mutedColor} name="open-outline" size={18} />
+                  </View>
+                  <View className="flex-row items-center gap-2">
+                    <View className="min-h-9 flex-1 flex-row items-center gap-2 rounded-full bg-background px-3">
+                      <Ionicons color={a.wallet ? tintColor : mutedColor} name="wallet-outline" size={16} />
+                      <Text className={`flex-1 text-xs font-medium ${a.wallet ? 'text-foreground' : 'text-muted'}`} numberOfLines={1}>
+                        {walletLine}
+                      </Text>
+                    </View>
+                    <Pressable
+                      accessibilityLabel={`Disconnect ${host(a.origin)}`}
+                      accessibilityRole="button"
+                      className="min-h-11 flex-row items-center gap-1.5 rounded-full bg-fail/10 px-3.5"
+                      onPress={() => disconnect(a.origin, a.name)}
+                    >
+                      <Ionicons color={red} name="unlink-outline" size={16} />
+                      <Text className="text-xs font-semibold text-fail">Disconnect</Text>
+                    </Pressable>
+                  </View>
                 </Pressable>
-              </View>
-            </Fragment>
-          ))}
+              </Fragment>
+            )
+          })}
         </View>
       ) : (
-        <Text className="text-base text-muted">
-          No connected apps yet. Open a dApp from the Browser tab.
-        </Text>
+        <View className="items-center gap-3 rounded-3xl bg-surface px-5 py-8">
+          <Ionicons color={mutedColor} name="link-outline" size={32} />
+          <Text className="text-center text-base text-muted">No connected sites yet.</Text>
+          <ActionButton icon="globe-outline" label="Open the browser" onPress={() => router.navigate('/browser' as Href)} size="md" tone="brand" />
+        </View>
       )}
+      {apps.length > 1 ? (
+        <ActionButton
+          icon="unlink-outline"
+          label="Disconnect all sites"
+          onPress={() =>
+            Alert.alert('Disconnect every site?', 'Each site has to ask again before it sees your wallet.', [
+              { style: 'cancel', text: 'Keep' },
+              { onPress: () => apps.forEach((a) => forgetConnectedApp(a.origin)), style: 'destructive', text: 'Disconnect all' },
+            ])
+          }
+          size="md"
+          tone="danger"
+        />
+      ) : null}
     </ScrollView>
   )
 }

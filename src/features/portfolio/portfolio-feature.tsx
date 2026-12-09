@@ -2,6 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons'
 import { type Address } from '@solana/kit'
 import { useQuery } from '@tanstack/react-query'
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
+import { connectWallet, helpIfNoWallet } from '@/features/wallet-help/wallet-help'
 import { type Href, useRouter } from 'expo-router'
 import { Skeleton } from 'heroui-native/skeleton'
 import { Fragment, useEffect, useState } from 'react'
@@ -34,7 +35,7 @@ import { WalletHealth } from './wallet-health'
 import { useGetPrimarySkrDomain } from '@/features/wallet/data-access/use-get-primary-skr-domain'
 import { useHasSeekerGenesisToken } from '@/features/wallet/data-access/use-has-seeker-genesis-token'
 import { setSeekerVerified } from '@/features/watch/data-access/watchlist-store'
-import { IconButton } from '@/features/shell/ui/icon-button'
+import { ActionButton as PillButton } from '@/features/shell/ui/action-button'
 import { Text } from '@/features/shell/ui/text'
 
 // Seeker identity for the shown wallet: its .skr name and whether it holds a Seeker Genesis Token.
@@ -183,21 +184,23 @@ export function PortfolioFeature() {
             the Seeker Seed Vault; Mintseer never stores them.
           </Text>
         </View>
-        <IconButton
+        <PillButton
           onPress={async () => {
-            const connected = await wallet.connect().catch(() => null)
+            const connected = await connectWallet(wallet.connect).catch((error) => {
+              helpIfNoWallet(error)
+              return null
+            })
             if (connected) logEvent('wallet', 'Wallet connected', shortAddress(connected.address))
           }}
-          size="lg"
-          icon="wallet-outline"
+          icon="wallet"
           label="Connect wallet"
+          tone="brand"
         />
-        <IconButton
-          onPress={() => router.push('/wallet/profiles' as Href)}
-          size="lg"
-          variant="secondary"
-          icon="eye-outline"
+        <PillButton
+          iconRight="arrow-forward"
           label="Add a watch-only address"
+          onPress={() => router.push('/wallet/profiles' as Href)}
+          tone="outline"
         />
         <View className="gap-3">
           <Text className="text-sm font-semibold text-muted">What you get</Text>

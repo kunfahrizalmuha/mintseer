@@ -1,12 +1,13 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { useQuery } from '@tanstack/react-query'
 import * as Clipboard from 'expo-clipboard'
-import { type Href, useRouter } from 'expo-router'
+import { useRouter } from 'expo-router'
 import { Fragment, useState } from 'react'
 import { Pressable, ScrollView, View } from 'react-native'
 
 import { apiGet } from '@/features/api/api-client'
 import type { CgList, CgTokenAttributes } from '@/features/scan/data-access/coingecko-types'
+import { fetchPools } from '@/features/discover/discover-feature'
 import { clearRecentScans, type RecentScan, useRecentScans } from '@/features/scan/data-access/recent-scans'
 import { formatAge, shortAddress } from '@/features/scan/util/format'
 import { parseScanInput } from '@/features/scan/util/parse-scan-input'
@@ -19,33 +20,48 @@ import { UpdateCard } from '@/features/update/update-card'
 
 import { ScanUiIntroCarousel } from './ui/scan-ui-intro-carousel'
 import { ScanUiDivider } from './ui/scan-ui-section'
+import { ScanUiShortcuts } from './ui/scan-ui-shortcuts'
 import { MONO } from './ui/scan-ui-tokens'
 import { ScanUiVerdictPill } from './ui/scan-ui-verdict-pill'
 
-// Real Solana tokens, so a first-time user can see a report without hunting for an address. The second SKR is
-// an unlisted token that copies the Seeker token's name: a live example of what the copycat check catches.
-const EXAMPLES = [
-  { mint: 'SKRbvo6Gf7GondiT3BbTfuRDPqLWei4j2Qy2NPGZhW3', name: 'Seeker', note: 'The Seeker token', symbol: 'SKR' },
-  { mint: '2Q1vCwW9hN2bcC8a8d4qhZgMyegMgZHPm2E6ivQpeyo2', name: 'Seeker copy', note: 'Spot the copy', symbol: 'SKR?' },
+// Real Solana tokens, so a first-time user can see a report without hunting for an address. Each visit shows a
+// fresh mix: a few of these at random, the Seeker token next to an unlisted copy of it (a live example of what the
+// copycat check catches), and tokens that are trending right now.
+type Example = { mint: string; symbol: string; note: string; name: string }
+
+const POOL: Example[] = [
   { mint: 'DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263', name: 'Bonk', note: 'Large meme coin', symbol: 'BONK' },
   { mint: 'JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN', name: 'Jupiter', note: 'Swap aggregator', symbol: 'JUP' },
   { mint: 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v', name: 'USD Coin', note: 'Stablecoin', symbol: 'USDC' },
+  { mint: 'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB', name: 'Tether', note: 'Stablecoin', symbol: 'USDT' },
+  { mint: 'EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm', name: 'dogwifhat', note: 'Meme coin', symbol: 'WIF' },
+  { mint: '7GCihgDB8fe6KNjn2MYtkzZcRjQy3t9GHdC8uHYmW2hr', name: 'Popcat', note: 'Meme coin', symbol: 'POPCAT' },
+  { mint: 'jtojtomepa8beP8AuQc6eXt5FriJwfFMwQx2v2f9mCL', name: 'Jito', note: 'Staking network', symbol: 'JTO' },
+  { mint: 'HZ1JovNiVvGrGNiiYvEozEVgZ58xaU3RKwX8eACQBCt3', name: 'Pyth Network', note: 'Price data', symbol: 'PYTH' },
+  { mint: '4k3Dyjzvzp8eMZWUXbBCjEvwSkkk59S5iCNLY3QrkX6R', name: 'Raydium', note: 'Exchange token', symbol: 'RAY' },
+  { mint: 'orcaEKTdK7LKz57vaAYr9QeNsVEPfiu6QeMU1kektZE', name: 'Orca', note: 'Exchange token', symbol: 'ORCA' },
+  { mint: 'mSoLzYCxHdYgdzU16g5QSh3i5K3z3KZK7ytfqcJm7So', name: 'Marinade staked SOL', note: 'Staked SOL', symbol: 'mSOL' },
+  { mint: 'J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn', name: 'Jito staked SOL', note: 'Staked SOL', symbol: 'JitoSOL' },
+  { mint: '85VBFQZC9TZkfaptBWjvUw7YbZjy52A6mjtPGjstQAmQ', name: 'Wormhole', note: 'Bridge token', symbol: 'W' },
+  { mint: 'rndrizKT3MK1iimdxRdWabcF7Zg7AR5T4nud4EkHBof', name: 'Render', note: 'Computing network', symbol: 'RENDER' },
 ]
+const SEEKER: Example = { mint: 'SKRbvo6Gf7GondiT3BbTfuRDPqLWei4j2Qy2NPGZhW3', name: 'Seeker', note: 'The Seeker token', symbol: 'SKR' }
+const SEEKER_COPY: Example = { mint: '2Q1vCwW9hN2bcC8a8d4qhZgMyegMgZHPm2E6ivQpeyo2', name: 'Seeker copy', note: 'Spot the copy', symbol: 'SKR?' }
 
-type IconName = React.ComponentProps<typeof Ionicons>['name']
+function shuffled<T>(list: T[]): T[] {
+  const out = [...list]
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[out[i], out[j]] = [out[j], out[i]]
+  }
+  return out
+}
 
-function QuickAction({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
-  const { foregroundColor } = useTheme()
-  return (
-    <PressableScale accessibilityLabel={label} accessibilityRole="button" className="flex-1 items-center gap-2" onPress={onPress}>
-      <View className="h-14 w-14 items-center justify-center rounded-full bg-surface">
-        <Ionicons color={foregroundColor} name={icon} size={24} />
-      </View>
-      <Text className="text-xs font-medium text-foreground" numberOfLines={1}>
-        {label}
-      </Text>
-    </PressableScale>
-  )
+// Three well-known tokens at random, with the Seeker pair dropped in at a random place.
+function pickExamples(): Example[] {
+  const picks = shuffled(POOL).slice(0, 3)
+  picks.splice(Math.floor(Math.random() * (picks.length + 1)), 0, SEEKER, SEEKER_COPY)
+  return picks
 }
 
 function RecentRow({ onPress, scan }: { scan: RecentScan; onPress: () => void }) {
@@ -75,15 +91,29 @@ export function ScanFeatureEntry() {
   const router = useRouter()
   const { mutedColor, tintColor } = useTheme()
   const recent = useRecentScans()
+  const [picks, setPicks] = useState(pickExamples)
+  const [trendSeed, setTrendSeed] = useState(() => Math.random())
+  // Tokens trending right now join the mix; they change through the day.
+  const trending = useQuery({ queryFn: () => fetchPools('trending_pools'), queryKey: ['explore', 'trending'], staleTime: 60_000 })
+  const live: Example[] = (trending.data ?? [])
+    .filter((row) => row.mint && !picks.some((p) => p.mint === row.mint))
+    .map((row) => ({ mint: row.mint!, name: row.name, note: 'Trending now', symbol: row.symbol }))
+  const offset = live.length > 3 ? Math.floor(trendSeed * (live.length - 2)) : 0
+  const examples = [...picks, ...live.slice(offset, offset + 3)]
+  const trendLogos = new Map((trending.data ?? []).map((row) => [row.mint, row.image]))
+  const shuffle = () => {
+    setPicks(pickExamples())
+    setTrendSeed(Math.random())
+  }
   // One batch lookup for the example logos.
   const logos = useQuery({
     queryFn: async () => {
       const doc = await apiGet<CgList<CgTokenAttributes>>(
-        `/v1/cg/onchain/networks/solana/tokens/multi/${EXAMPLES.map((e) => e.mint).join(',')}`,
+        `/v1/cg/onchain/networks/solana/tokens/multi/${picks.map((e) => e.mint).join(',')}`,
       )
       return new Map((doc?.data ?? []).map((t) => [t.attributes.address, t.attributes.image_url]))
     },
-    queryKey: ['example-logos'],
+    queryKey: ['example-logos', picks.map((e) => e.mint).join(',')],
     staleTime: 60 * 60_000,
   })
   const [text, setText] = useState('')
@@ -170,12 +200,7 @@ export function ScanFeatureEntry() {
         <IconButton icon="shield-checkmark" label="Check token" onPress={() => submit()} size="lg" />
       </FadeInItem>
 
-      <View className="flex-row">
-        <QuickAction icon="clipboard-outline" label="Paste" onPress={() => void paste()} />
-        <QuickAction icon="qr-code-outline" label="Scan QR" onPress={() => router.push('/camera')} />
-        <QuickAction icon="flame-outline" label="Trending" onPress={() => router.navigate('/discover' as Href)} />
-        <QuickAction icon="eye-outline" label="Watchlist" onPress={() => router.navigate('/watch' as Href)} />
-      </View>
+      <ScanUiShortcuts onPaste={() => void paste()} />
 
       {recent.length ? (
         <View className="gap-3">
@@ -201,11 +226,22 @@ export function ScanFeatureEntry() {
       ) : null}
 
       <View className="gap-3">
-        <View className="gap-0.5">
-          <Text accessibilityRole="header" className="text-xl font-semibold text-foreground">
-            Try one
-          </Text>
-          <Text className="text-sm text-muted">Real tokens, to see what a report looks like.</Text>
+        <View className="flex-row items-center justify-between gap-3">
+          <View className="flex-1 gap-0.5">
+            <Text accessibilityRole="header" className="text-xl font-semibold text-foreground">
+              Try one
+            </Text>
+            <Text className="text-sm text-muted">Real tokens, a new mix every time.</Text>
+          </View>
+          <PressableScale
+            accessibilityLabel="Show other tokens"
+            accessibilityRole="button"
+            className="min-h-11 flex-row items-center gap-1.5 rounded-full bg-surface px-4"
+            onPress={shuffle}
+          >
+            <Ionicons color={tintColor} name="shuffle" size={18} />
+            <Text className="text-sm font-semibold text-brand">Shuffle</Text>
+          </PressableScale>
         </View>
         <ScrollView
           contentContainerClassName="gap-3"
@@ -216,7 +252,7 @@ export function ScanFeatureEntry() {
           style={{ marginHorizontal: -20 }}
           contentContainerStyle={{ paddingHorizontal: 20 }}
         >
-          {EXAMPLES.map((token, index) => (
+          {examples.map((token, index) => (
             <FadeInItem index={index} key={token.mint}>
               <PressableScale
                 accessibilityLabel={`Check ${token.name}`}
@@ -224,7 +260,7 @@ export function ScanFeatureEntry() {
                 className="w-36 gap-3 rounded-3xl bg-surface p-4"
                 onPress={() => openReport(token.mint)}
               >
-                <TokenLogo mint={token.mint} size={44} symbol={token.symbol} uri={logos.data?.get(token.mint)} />
+                <TokenLogo mint={token.mint} size={44} symbol={token.symbol} uri={logos.data?.get(token.mint) ?? trendLogos.get(token.mint)} />
                 <View className="gap-0.5">
                   <Text className="text-base font-semibold text-foreground" numberOfLines={1}>
                     {token.symbol}

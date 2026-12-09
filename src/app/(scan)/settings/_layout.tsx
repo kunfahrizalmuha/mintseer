@@ -47,6 +47,7 @@ export default function SettingsLayout() {
       <Stack.Screen name="security" options={{ title: 'Security and privacy' }} />
       <Stack.Screen name="alerts" options={{ title: 'Alerts' }} />
       <Stack.Screen name="connected-apps" options={{ title: 'Connected apps' }} />
+      <Stack.Screen name="wallets" options={{ title: 'Wallets' }} />
       <Stack.Screen name="activity" options={{ title: 'Activity log' }} />
     </Stack>
   )

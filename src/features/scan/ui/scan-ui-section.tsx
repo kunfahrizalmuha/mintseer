@@ -1,8 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
 import * as Clipboard from 'expo-clipboard'
 import * as Haptics from 'expo-haptics'
-import * as WebBrowser from 'expo-web-browser'
 import { type PropsWithChildren, type ReactNode, useEffect, useState } from 'react'
+
+import { openLink } from '@/features/shell/data-access/open-link'
 import { Pressable, View } from 'react-native'
 import { createMMKV } from 'react-native-mmkv'
 import Animated, { FadeInDown, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
@@ -12,8 +13,14 @@ import { shortAddress } from '@/features/scan/util/format'
 import { MONO, NUMERIC } from './scan-ui-tokens'
 import { Text } from '@/features/shell/ui/text'
 
-export function openLink(url: string) {
-  void WebBrowser.openBrowserAsync(url).catch(() => undefined)
+export { openLink }
+
+// Lets other parts of a screen open a hidden section (the report's jump buttons do this before scrolling to it).
+const openers = new Map<string, () => void>()
+export function revealSection(prefix: string) {
+  openers.forEach((open, key) => {
+    if (key === prefix || key.startsWith(`${prefix}-`)) open()
+  })
 }
 
 // Which report sections the user opened or closed, kept on the phone so the report opens the way they left it.
@@ -35,6 +42,18 @@ export function ScanUiSection({ children, collapseKey, defaultOpen = true, icon,
   )
   const turn = useSharedValue(open ? 1 : 0)
   const chevron = useAnimatedStyle(() => ({ transform: [{ rotate: `${turn.get() * 180}deg` }] }))
+
+  useEffect(() => {
+    if (!collapseKey) return
+    openers.set(collapseKey, () => {
+      setOpen(true)
+      turn.set(withTiming(1, { duration: 200 }))
+      layout.set(`open:${collapseKey}`, true)
+    })
+    return () => {
+      openers.delete(collapseKey)
+    }
+  }, [collapseKey, turn])
 
   const toggle = () => {
     const next = !open
@@ -125,7 +144,7 @@ export function ScanUiLinkRow({ hint, label, url }: { label: string; hint?: stri
   const { mutedColor } = useTheme()
   return (
     <Pressable
-      accessibilityHint="Opens in the browser"
+      accessibilityHint="Opens the link"
       accessibilityRole="link"
       android_ripple={{ color: '#80808033' }}
       className="min-h-12 flex-row items-center gap-3 px-4 py-3"

@@ -13,7 +13,10 @@ import { useEffect } from 'react'
 import { AppProviders } from '@/features/core/data-access/app-providers'
 import { logEvent, useSettings } from '@/features/settings/data-access/app-store'
 import { AppLockGate } from '@/features/settings/settings-screens'
+import { LinkChooser } from '@/features/shell/data-access/open-link'
 import { useTheme } from '@/features/shell/data-access/use-theme'
+import { TourPopup } from '@/features/tour/tour'
+import { WalletHelpSheet } from '@/features/wallet-help/wallet-help'
 import { registerWatchCheck } from '@/features/watch/data-access/background-check'
 import { updateWatch } from '@/features/watch/data-access/watchlist-store'
 
@@ -22,6 +25,9 @@ export default function Layout() {
     <AppProviders>
       <AppEffects />
       <CurrencyKeyedTabs />
+      <WalletHelpSheet />
+      <TourPopup />
+      <LinkChooser />
       <AppLockGate />
     </AppProviders>
   )

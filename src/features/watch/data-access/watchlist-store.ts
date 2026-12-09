@@ -15,12 +15,26 @@ export type WatchItem = {
   // Values when the last alert fired (or when watching started). Alerts compare against these.
   alertBase: { priceUsd: number | null; liquidityUsd: number | null; mintActive: boolean; freezeActive: boolean }
   // Latest refresh.
-  last: { priceUsd: number | null; liquidityUsd: number | null; change24h: number | null; updatedAt: number }
-  // Optional price targets in USD; each fires once, then clears.
-  targets?: { above?: number | null; below?: number | null }
+  last: {
+    priceUsd: number | null
+    liquidityUsd: number | null
+    change24h: number | null
+    updatedAt: number
+    marketCapUsd?: number | null
+  }
+  // Optional targets in USD, on the price or on the market cap; each fires once, then clears.
+  targets?: { above?: number | null; below?: number | null; capAbove?: number | null; capBelow?: number | null }
+  // This token's own move alert: how big a move since the last alert, and in which direction. Without it the
+  // app-wide default (10%, both ways) applies.
+  move?: { pct: number; direction: MoveDirection }
+  // A regular price update notification, in minutes between updates. Off when missing or 0.
+  updateEveryMin?: number
+  lastUpdateAt?: number
   // Set from a notification's Snooze button; no alerts for this token until then.
   snoozedUntil?: number
 }
+
+export type MoveDirection = 'both' | 'up' | 'down'
 
 // Non-Seeker users watch up to this many tokens; Seeker Genesis Token holders have no limit.
 export const FREE_WATCH_LIMIT = 5

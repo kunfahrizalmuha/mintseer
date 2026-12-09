@@ -1,7 +1,7 @@
 import { apiGet } from '@/features/api/api-client'
 import { solanaRpc } from '@/features/api/solana-rpc'
 import type { CgList, CgPoolAttributes, CgTokenAttributes } from '@/features/scan/data-access/coingecko-types'
-import { formatPercent, formatPrice, formatUsdWords, toNumber } from '@/features/scan/util/format'
+import { formatPercent, formatPrice, formatSignedPercent, formatUsdWords, toNumber } from '@/features/scan/util/format'
 
 import { sendTokenAlert } from './alerts'
 import { getWatchlist, saveWatchlist, type WatchItem } from './watchlist-store'
@@ -42,6 +42,7 @@ function alertsFor(
   price: number | null,
   liquidity: number | null,
   auth?: { mint: boolean; freeze: boolean },
+  cap: number | null = null,
 ) {
   const alerts: TokenAlert[] = []
   if (item.snoozedUntil && item.snoozedUntil > Date.now()) return alerts
@@ -58,6 +59,20 @@ function alertsFor(
       body: `${item.symbol} is now ${formatPrice(price)}, below your floor of ${formatPrice(t.below)}.`,
       mint: item.mint,
       title: `${item.symbol} fell below your floor`,
+    })
+  }
+  if (cap !== null && t?.capAbove && cap >= t.capAbove) {
+    alerts.push({
+      body: `${item.symbol}'s market cap is now ${formatUsdWords(cap)}, above your target of ${formatUsdWords(t.capAbove)}.`,
+      mint: item.mint,
+      title: `${item.symbol} market cap hit your target`,
+    })
+  }
+  if (cap !== null && t?.capBelow && cap <= t.capBelow) {
+    alerts.push({
+      body: `${item.symbol}'s market cap is now ${formatUsdWords(cap)}, below your floor of ${formatUsdWords(t.capBelow)}.`,
+      mint: item.mint,
+      title: `${item.symbol} market cap fell below your floor`,
     })
   }
   const base = item.alertBase
@@ -78,7 +93,9 @@ function alertsFor(
   }
   if (price !== null && base.priceUsd) {
     const move = ((price - base.priceUsd) / base.priceUsd) * 100
-    if (Math.abs(move) >= PRICE_ALERT_PCT) {
+    const wanted = item.move?.direction ?? 'both'
+    const rightWay = wanted === 'both' || (wanted === 'up' ? move > 0 : move < 0)
+    if (rightWay && Math.abs(move) >= (item.move?.pct ?? PRICE_ALERT_PCT)) {
       alerts.push({
         body: `${s} is ${move > 0 ? 'up' : 'down'} ${formatPercent(Math.abs(move))} to ${formatPrice(price)} since your last alert.`,
         mint: item.mint,
@@ -124,7 +141,10 @@ export async function refreshWatchlist({
     readAuthorities(mints),
   ])
 
-  const tokens = new Map<string, { price: number | null; liquidity: number | null; change24h: number | null }>()
+  const tokens = new Map<
+    string,
+    { price: number | null; liquidity: number | null; change24h: number | null; cap: number | null }
+  >()
   for (const doc of docs) {
     const pools = new Map((doc?.included ?? []).map((pool) => [pool.id, pool.attributes]))
     for (const token of doc?.data ?? []) {
@@ -132,6 +152,7 @@ export async function refreshWatchlist({
       const topPoolId = (token.relationships?.top_pools?.data as { id: string }[] | undefined)?.[0]?.id
       const topPool = topPoolId ? pools.get(topPoolId) : undefined
       tokens.set(a.address, {
+        cap: toNumber(a.market_cap_usd) ?? toNumber(a.fdv_usd),
         change24h: toNumber(topPool?.price_change_percentage?.h24),
         liquidity: toNumber(a.total_reserve_in_usd),
         price: toNumber(a.price_usd),
@@ -145,15 +166,33 @@ export async function refreshWatchlist({
     const t = tokens.get(item.mint)
     if (!t) return item
     const auth = authorities.get(item.mint)
-    const found = alertsFor(item, t.price, t.liquidity, auth)
+    const found = alertsFor(item, t.price, t.liquidity, auth, t.cap)
     alerts.push(...found)
+    // The regular price update the user asked for, at most once per chosen interval.
+    const every = item.updateEveryMin ?? 0
+    const muted = Boolean(item.snoozedUntil && item.snoozedUntil > now)
+    const updateDue = every > 0 && !muted && t.price !== null && now - (item.lastUpdateAt ?? 0) >= every * 60_000 - 30_000
+    if (updateDue) {
+      alerts.push({
+        body: `${formatPrice(t.price)}, ${formatSignedPercent(t.change24h)} in 24 hours${t.cap ? `. Market cap ${formatUsdWords(t.cap)}` : ''}.`,
+        mint: item.mint,
+        title: `${item.symbol} price update`,
+      })
+    }
+    const hitCapAbove = t.cap !== null && Boolean(item.targets?.capAbove) && t.cap >= (item.targets?.capAbove ?? Infinity)
+    const hitCapBelow = t.cap !== null && Boolean(item.targets?.capBelow) && t.cap <= (item.targets?.capBelow ?? -Infinity)
     const hitAbove = t.price !== null && Boolean(item.targets?.above) && t.price >= (item.targets?.above ?? Infinity)
     const hitBelow = t.price !== null && Boolean(item.targets?.below) && t.price <= (item.targets?.below ?? -Infinity)
     return {
       ...item,
       // A target fires once, then clears.
       targets: item.targets
-        ? { above: hitAbove ? null : item.targets.above, below: hitBelow ? null : item.targets.below }
+        ? {
+            above: hitAbove ? null : item.targets.above,
+            below: hitBelow ? null : item.targets.below,
+            capAbove: hitCapAbove ? null : item.targets.capAbove,
+            capBelow: hitCapBelow ? null : item.targets.capBelow,
+          }
         : undefined,
       alertBase: found.length
         ? {
@@ -163,13 +202,14 @@ export async function refreshWatchlist({
             priceUsd: t.price,
           }
         : item.alertBase,
-      last: { change24h: t.change24h, liquidityUsd: t.liquidity, priceUsd: t.price, updatedAt: now },
+      last: { change24h: t.change24h, liquidityUsd: t.liquidity, marketCapUsd: t.cap, priceUsd: t.price, updatedAt: now },
+      lastUpdateAt: updateDue ? now : item.lastUpdateAt,
     }
   })
   saveWatchlist(next)
 
   if (notify) {
-    for (const alert of alerts.slice(0, 5)) await sendTokenAlert(alert).catch(() => undefined)
+    for (const alert of alerts.slice(0, 8)) await sendTokenAlert(alert).catch(() => undefined)
   }
   return { alerts, items: next }
 }

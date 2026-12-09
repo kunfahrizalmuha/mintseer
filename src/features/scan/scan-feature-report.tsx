@@ -16,6 +16,8 @@ import { ScanUiActions, ScanUiSinceLastCheck } from './ui/scan-ui-actions'
 import { ScanUiChart } from './ui/scan-ui-chart'
 import { ScanUiChecks } from './ui/scan-ui-checks'
 import { ScanUiHolders } from './ui/scan-ui-holders'
+import { ScanUiJumpBar } from './ui/scan-ui-jump-bar'
+import { revealSection } from './ui/scan-ui-section'
 import { ScanUiMarket } from './ui/scan-ui-market'
 import { ScanUiAttribution, ScanUiLinks, ScanUiPools } from './ui/scan-ui-pools-links'
 import { ScanUiReportSkeleton } from './ui/scan-ui-skeleton'
@@ -74,6 +76,13 @@ export function ScanFeatureReport({ mint }: { mint: string }) {
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null)
   const checksY = useRef(0)
   const announced = useRef(0)
+  // Where each section starts, for the jump buttons under the verdict.
+  const sectionY = useRef<Record<string, number>>({})
+  const jump = (key: string) => {
+    // A hidden section is opened first, then the screen scrolls to its title.
+    revealSection(key)
+    setTimeout(() => scrollRef.current?.scrollTo({ animated: true, y: Math.max(0, (sectionY.current[key] ?? 0) - 8) }), 60)
+  }
   // The previous check, read once before this one overwrites it. Checks from the last minute are not shown.
   const [previous] = useState(() => {
     const scan = getRecentScan(mint)
@@ -137,9 +146,14 @@ export function ScanFeatureReport({ mint }: { mint: string }) {
             report={data}
           />
         </ZoomInItem>
-        <FadeInItem index={1}>
-          <ScanUiChart facts={data.facts} />
-        </FadeInItem>
+        <ScanUiJumpBar onJump={jump} />
+        <View onLayout={(event) => {
+            sectionY.current.chart = event.nativeEvent.layout.y
+          }}>
+          <FadeInItem index={1}>
+            <ScanUiChart facts={data.facts} />
+          </FadeInItem>
+        </View>
         <FadeInItem index={2}>
           <ScanUiActions report={data} />
         </FadeInItem>
@@ -148,26 +162,51 @@ export function ScanFeatureReport({ mint }: { mint: string }) {
             <ScanUiSinceLastCheck previous={previous} report={data} />
           </FadeInItem>
         ) : null}
-        <FadeInItem index={4}>
-          <ScanUiMarket facts={data.facts} />
-        </FadeInItem>
-        <FadeInItem index={5}>
-          <ScanUiTrades facts={data.facts} />
-        </FadeInItem>
-        <View onLayout={(event) => (checksY.current = event.nativeEvent.layout.y)}>
+        <View onLayout={(event) => {
+            sectionY.current.market = event.nativeEvent.layout.y
+          }}>
+          <FadeInItem index={4}>
+            <ScanUiMarket facts={data.facts} />
+          </FadeInItem>
+        </View>
+        <View onLayout={(event) => {
+            sectionY.current.trades = event.nativeEvent.layout.y
+          }}>
+          <FadeInItem index={5}>
+            <ScanUiTrades facts={data.facts} />
+          </FadeInItem>
+        </View>
+        <View
+          onLayout={(event) => {
+            checksY.current = event.nativeEvent.layout.y
+            sectionY.current.checks = event.nativeEvent.layout.y
+          }}
+        >
           <FadeInItem index={5}>
             <ScanUiChecks checks={data.checks} />
           </FadeInItem>
         </View>
-        <FadeInItem index={6}>
-          <ScanUiHolders facts={data.facts} />
-        </FadeInItem>
-        <FadeInItem index={7}>
-          <ScanUiPools facts={data.facts} />
-        </FadeInItem>
-        <FadeInItem index={8}>
-          <ScanUiLinks facts={data.facts} />
-        </FadeInItem>
+        <View onLayout={(event) => {
+            sectionY.current.holders = event.nativeEvent.layout.y
+          }}>
+          <FadeInItem index={6}>
+            <ScanUiHolders facts={data.facts} />
+          </FadeInItem>
+        </View>
+        <View onLayout={(event) => {
+            sectionY.current.pools = event.nativeEvent.layout.y
+          }}>
+          <FadeInItem index={7}>
+            <ScanUiPools facts={data.facts} />
+          </FadeInItem>
+        </View>
+        <View onLayout={(event) => {
+            sectionY.current.links = event.nativeEvent.layout.y
+          }}>
+          <FadeInItem index={8}>
+            <ScanUiLinks facts={data.facts} />
+          </FadeInItem>
+        </View>
         <ScanUiAttribution facts={data.facts} />
       </>
     )

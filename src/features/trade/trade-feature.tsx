@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
+import { connectWallet, helpIfNoWallet } from '@/features/wallet-help/wallet-help'
 import * as Haptics from 'expo-haptics'
 import { Button } from 'heroui-native/button'
 import { Skeleton } from 'heroui-native/skeleton'
@@ -101,7 +102,7 @@ export function TradeFeature({ initialSide = 'buy', mint }: { mint: string; init
     setStatus({ text: 'Building the swap. Your wallet will ask you to approve it.', tone: 'info' })
     try {
       let current = wallet.account
-      if (!current) current = await wallet.connect()
+      if (!current) current = await connectWallet(wallet.connect)
       upsertProfile({ address: current.address, kind: 'connected', label: current.label ?? 'Mobile wallet' }, false)
       const unsigned = await buildSwapTransaction(q, current.address)
       const signed = await wallet.signTransactions(unsigned)
@@ -116,6 +117,7 @@ export function TradeFeature({ initialSide = 'buy', mint }: { mint: string; init
       setStatus({ signature, text: 'Swap sent. It confirms in a few seconds.', tone: 'ok' })
       void balance.refetch()
     } catch (error) {
+      helpIfNoWallet(error)
       const text = error instanceof Error ? error.message : 'The swap did not go through.'
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => undefined)
       logEvent('error', `Swap failed for ${t?.symbol ?? 'token'}`, text)

@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons'
 import { useQuery } from '@tanstack/react-query'
 import { type Href, useRouter } from 'expo-router'
 import { Skeleton } from 'heroui-native/skeleton'
-import { Fragment, useEffect, useState } from 'react'
+import { Fragment, useEffect, useState, useSyncExternalStore } from 'react'
 import { Image, Pressable, RefreshControl, ScrollView, View } from 'react-native'
 import { apiGet } from '@/features/api/api-client'
 import type { CgList, CgPoolAttributes, CgSearchTokenAttributes } from '@/features/scan/data-access/coingecko-types'
@@ -115,7 +115,7 @@ function poolRows(doc: PoolDoc | null, isNewFeed: boolean): Row[] {
   return rows
 }
 
-async function fetchPools(feed: 'trending_pools' | 'new_pools'): Promise<Row[]> {
+export async function fetchPools(feed: 'trending_pools' | 'new_pools'): Promise<Row[]> {
   const doc = await apiGet<PoolDoc>(`/v1/cg/onchain/networks/solana/${feed}`, { include: 'base_token' })
   return poolRows(doc, feed === 'new_pools')
 }
@@ -531,8 +531,28 @@ function SearchResults({ query }: { query: string }) {
   )
 }
 
+// Shortcuts elsewhere in the app can ask Explore to open on a given tab.
+let wanted: { tab: Tab; n: number } | null = null
+const tabListeners = new Set<() => void>()
+export function showExploreTab(tab: Tab) {
+  wanted = { n: (wanted?.n ?? 0) + 1, tab }
+  tabListeners.forEach((l) => l())
+}
+
 export function DiscoverFeature() {
-  const [tab, setTab] = useState<Tab>('trending')
+  const [tab, setTab] = useState<Tab>(() => wanted?.tab ?? 'trending')
+  const request = useSyncExternalStore(
+    (l) => {
+      tabListeners.add(l)
+      return () => tabListeners.delete(l)
+    },
+    () => wanted,
+  )
+  const [seen, setSeen] = useState(() => wanted?.n ?? 0)
+  if (request && request.n !== seen) {
+    setSeen(request.n)
+    setTab(request.tab)
+  }
   const [input, setInput] = useState('')
   const [query, setQuery] = useState('')
   const { mutedColor, onAccentColor, tintColor } = useTheme()

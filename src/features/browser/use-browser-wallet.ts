@@ -13,6 +13,7 @@ import {
   verifySignature,
 } from '@solana/kit'
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
+import { connectWallet, helpIfNoWallet } from '@/features/wallet-help/wallet-help'
 import { type RefObject, useRef } from 'react'
 import { Alert } from 'react-native'
 import type WebView from 'react-native-webview'
@@ -85,11 +86,9 @@ function ask(title: string, body: string, confirm: string, danger = false): Prom
 function walletError(error: unknown): BridgeError {
   if (error instanceof BridgeError) return error
   const message = error instanceof Error ? error.message : String(error)
-  if (/not.?found|no installed wallet/i.test(message)) {
-    Alert.alert(
-      'No wallet app found',
-      'Install a Solana wallet such as Phantom or Solflare. On a Solana Seeker, the built-in Seed Vault wallet works too.',
-    )
+  if (/no wallet app|not.?found|no installed wallet/i.test(message)) {
+    // The help sheet (how to get a wallet) is already open, or opens now for signing requests.
+    helpIfNoWallet(error)
     return new BridgeError('No wallet app is installed.', INTERNAL)
   }
   if (/declin|reject|cancel|denied|closed|abort/i.test(message)) return new BridgeError('The request was rejected.')
@@ -149,7 +148,12 @@ export function useBrowserWallet(webRef: RefObject<WebView | null>, token: strin
     const known = isConnected(origin)
     const current = wallet.account
     // Pages reconnect quietly on load; that only works for a site the user already connected.
-    if (silent) return { accounts: known && current ? [accountOut(current)] : [] }
+    if (silent) {
+      if (!known || !current) return { accounts: [] }
+      // The site now sees the wallet that is connected at this moment; the list in Settings follows.
+      recordConnectedApp(origin, title || host, current.address)
+      return { accounts: [accountOut(current)] }
+    }
     if (!known) {
       const warning = siteWarning(checkSite(pageUrl), host)
       const go = warning
@@ -161,9 +165,9 @@ export function useBrowserWallet(webRef: RefObject<WebView | null>, token: strin
           )
       if (!go) throw new BridgeError('The user did not connect.')
     }
-    const account = current ?? (await wallet.connect())
+    const account = current ?? (await connectWallet(wallet.connect))
     upsertProfile({ address: account.address, kind: 'connected', label: account.label ?? 'Mobile wallet' }, false)
-    recordConnectedApp(origin, title || host)
+    recordConnectedApp(origin, title || host, account.address)
     logEvent('browser', 'Connected wallet to site', host)
     return { accounts: [accountOut(account)] }
   }

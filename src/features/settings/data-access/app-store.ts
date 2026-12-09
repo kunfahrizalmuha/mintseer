@@ -52,6 +52,8 @@ export type Settings = {
   alertPricePct: number
   alertLiquidityPct: number
   dailyDigest: boolean
+  // Where website links open: ask each time, the Mintseer browser, or the phone's browser.
+  linkOpen?: 'ask' | 'mintseer' | 'phone'
 }
 
 const DEFAULT_SETTINGS: Settings = {
@@ -125,17 +127,18 @@ export function useProfiles(): ProfilesState {
 
 // ---------- Connected apps (sites that asked the wallet to connect from the in-app browser) ----------
 
-export type ConnectedApp = { origin: string; name: string; firstSeen: number; lastSeen: number }
+// wallet is the address the site was connected with (sites connected before 1.2 have none).
+export type ConnectedApp = { origin: string; name: string; firstSeen: number; lastSeen: number; wallet?: string }
 export const connectedAppsStore = createStore<ConnectedApp[]>('connected-apps', [])
 
-export function recordConnectedApp(origin: string, name: string) {
+export function recordConnectedApp(origin: string, name: string, wallet?: string) {
   const now = Date.now()
   const list = connectedAppsStore.get()
   const existing = list.find((a) => a.origin === origin)
   connectedAppsStore.set(
     existing
-      ? list.map((a) => (a.origin === origin ? { ...a, lastSeen: now, name: name || a.name } : a))
-      : [{ firstSeen: now, lastSeen: now, name: name || origin, origin }, ...list],
+      ? list.map((a) => (a.origin === origin ? { ...a, lastSeen: now, name: name || a.name, wallet: wallet ?? a.wallet } : a))
+      : [{ firstSeen: now, lastSeen: now, name: name || origin, origin, wallet }, ...list],
   )
 }
 

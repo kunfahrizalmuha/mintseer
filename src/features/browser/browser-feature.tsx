@@ -1,5 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
 import * as Clipboard from 'expo-clipboard'
+import Constants from 'expo-constants'
 import { type Href, useFocusEffect, useRouter } from 'expo-router'
 import { type ComponentRef, type ComponentType, type Ref, type RefObject, useCallback, useEffect, useRef, useState } from 'react'
 import { Alert, BackHandler, Linking, Modal, Pressable, Share, View } from 'react-native'
@@ -47,8 +48,14 @@ function pick(){var links=[].slice.call(document.querySelectorAll('link[rel~="ic
 var best=null,score=-1;links.forEach(function(l){var h=l.getAttribute('href')||'';if(/svg/i.test((l.getAttribute('type')||'')+h))return;
 var s=parseInt((l.getAttribute('sizes')||'16').split('x')[0],10)||16;if(/apple-touch/.test(l.rel))s+=200;if(s>score){score=s;best=h}});
 return best?new URL(best,location.href).href:location.origin+'/favicon.ico'}
-function send(){try{window.ReactNativeWebView.postMessage(JSON.stringify({type:'mintseer-meta',title:document.title||'',icon:pick(),url:location.href}))}catch(e){}}
+function send(){try{window.ReactNativeWebView.postMessage(JSON.stringify({type:'mintseer-meta',title:document.title||'',icon:pick(),url:location.href,ua:navigator.userAgent}))}catch(e){}}
 send();setTimeout(send,1500)})();true;`
+
+// Reports the web engine's version as soon as a page starts, so an outdated one can be pointed out.
+const UA_SCRIPT = `try{window.ReactNativeWebView.postMessage(JSON.stringify({type:'mintseer-ua',ua:navigator.userAgent}))}catch(e){};true;`
+
+// Sites built with current CSS (Jupiter and others) render wrongly below this WebView version.
+const MIN_ENGINE = 120
 
 // Android hands focus straight back to the first text field right after a blur. Focus events inside this
 // window are echoes, not the user.
@@ -263,7 +270,7 @@ function TabPage({
       allowsBackForwardNavigationGestures
       // Injected at page start and again after load, in case the early copy ran before the page existed.
       injectedJavaScript={bridge.script + META_SCRIPT}
-      injectedJavaScriptBeforeContentLoaded={bridge.script}
+      injectedJavaScriptBeforeContentLoaded={bridge.script + UA_SCRIPT}
       onLoadEnd={(e) => onLoadEnd(e.nativeEvent.url, e.nativeEvent.title)}
       onLoadProgress={(e) => onProgress(e.nativeEvent.progress)}
       onMessage={(event) => {
@@ -326,6 +333,17 @@ export function BrowserFeature() {
   const [progress, setProgress] = useState(0)
   const [showTabs, setShowTabs] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
+  // Modern dApps need a recent web engine; an old Android System WebView draws them with broken colors.
+  const [oldEngine, setOldEngine] = useState<number | null>(null)
+  const [engineHidden, setEngineHidden] = useState(false)
+  useEffect(() => {
+    void Constants.getWebViewUserAgentAsync()
+      .then((agent) => {
+        const version = Number(/Chrome\/(\d+)/.exec(agent ?? '')?.[1])
+        if (version && version < MIN_ENGINE) setOldEngine(version)
+      })
+      .catch(() => undefined)
+  }, [])
   const [walletHint, setWalletHint] = useState<string | null>(null)
 
   const open = (target: string) => {
@@ -384,7 +402,15 @@ export function BrowserFeature() {
     },
     onMessage: (event) => {
       try {
-        const data = JSON.parse(event.nativeEvent.data) as { type?: string; title?: string; icon?: string; url?: string }
+        const data = JSON.parse(event.nativeEvent.data) as {
+          type?: string
+          title?: string
+          icon?: string
+          url?: string
+          ua?: string
+        }
+        const engine = Number(/Chrome\/(\d+)/.exec(data.ua ?? '')?.[1])
+        if (engine && engine < MIN_ENGINE && oldEngine !== engine) setOldEngine(engine)
         if (data.type === 'mintseer-wallet-ready') {
           const origin = originOf(event.nativeEvent.url)
           const known = connectedApps.some((a) => a.origin === origin)
@@ -651,6 +677,36 @@ export function BrowserFeature() {
           >
             <Text className="text-sm font-semibold text-red-700">Go there</Text>
           </Pressable>
+        </Animated.View>
+      ) : null}
+
+      {oldEngine && !engineHidden && !focused ? (
+        <Animated.View
+          className="mx-3 mb-2 gap-2 rounded-2xl bg-caution/15 px-3 py-2.5"
+          entering={FadeInDown.duration(220)}
+        >
+          <View className="flex-row items-start gap-3">
+            <Ionicons color="#FBBF24" name="construct-outline" size={20} />
+            <Text className="flex-1 text-sm leading-5 text-foreground">
+              Some sites may look wrong. This phone&apos;s web engine (Android System WebView {oldEngine}) is out of date.
+            </Text>
+          </View>
+          <View className="flex-row justify-end gap-2">
+            <Pressable accessibilityRole="button" className="min-h-11 justify-center px-3" onPress={() => setEngineHidden(true)}>
+              <Text className="text-sm font-medium text-muted">Not now</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              className="min-h-11 justify-center rounded-full bg-accent px-4"
+              onPress={() =>
+                void Linking.openURL('market://details?id=com.google.android.webview').catch(() =>
+                  Linking.openURL('https://play.google.com/store/apps/details?id=com.google.android.webview').catch(() => undefined),
+                )
+              }
+            >
+              <Text className="text-sm font-semibold text-accent-foreground">Update it</Text>
+            </Pressable>
+          </View>
         </Animated.View>
       ) : null}
 

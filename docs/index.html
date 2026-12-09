@@ -158,6 +158,20 @@ section { padding-block: 88px; border-top: 1px solid #16181D; }
 .more strong { display: block; font-weight: 600; }
 .more span { color: var(--slate); font-size: 16px; }
 
+/* Tour: real screen recordings, three across. */
+.tour { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin-top: 44px; }
+@media (max-width: 800px) { .tour { grid-template-columns: 1fr; max-width: 360px; margin-inline: auto; } }
+.tour figure { margin: 0; }
+.tour img { width: 100%; border-radius: 24px; border: 1px solid var(--border); background: var(--surface); }
+.tour figcaption { margin-top: 14px; }
+.tour figcaption strong { display: block; font-weight: 600; }
+.tour figcaption span { color: var(--slate); font-size: 16px; }
+.gallery { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 56px; }
+@media (max-width: 800px) { .gallery { grid-template-columns: repeat(2, 1fr); } }
+.gallery figure { margin: 0; }
+.gallery img { border-radius: 22px; border: 1px solid var(--border); }
+.gallery figcaption { margin-top: 10px; font-size: 14px; color: var(--slate); text-align: center; }
+
 /* Security */
 .trust { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 44px; }
 @media (max-width: 800px) { .trust { grid-template-columns: 1fr; } }
@@ -228,7 +242,7 @@ footer { border-top: 1px solid #16181D; padding-block: 48px 64px; color: var(--s
         </a>
       </div>
       <ul class="facts" aria-label="Release facts">
-        <li>Version 1.1.1</li>
+        <li>Version 1.2.0</li>
         <li>Android 7 or newer</li>
         <li>93 MB</li>
         <li>Apache 2.0</li>
@@ -368,12 +382,41 @@ footer { border-top: 1px solid #16181D; padding-block: 48px 64px; color: var(--s
           <h2>Find tokens, then keep watching them</h2>
           <p>Explore shows what Solana traders are buying right now, with a risk flag on every row. Watch a token and Mintseer re-checks it in the background, so you hear about a change before you open the app.</p>
           <ul class="more" style="grid-template-columns:1fr; margin-top:28px">
-            <li><strong>Alerts</strong><span>Price moves of 10%, pool money down 25%, or minting and freezing switched back on.</span></li>
-            <li><strong>Home screen widgets</strong><span>Your watchlist, or one token, always current.</span></li>
+            <li><strong>Alerts</strong><span>Your own price and market cap targets per token, plus moves, pool drains and safety changes.</span></li>
+            <li><strong>Home screen widgets</strong><span>Seven designs, from a slim one-token strip to a four-token grid.</span></li>
             <li><strong>Wallet X-ray</strong><span>What any wallet holds and how risky its tokens are.</span></li>
             <li><strong>Swap</strong><span>Buy or sell through Jupiter, signed in your wallet.</span></li>
           </ul>
         </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="tour" aria-labelledby="tour-title">
+    <div class="wrap">
+      <div class="intro">
+        <h2 id="tour-title">See it work</h2>
+        <p>Short recordings of the real app, the same ones its built-in tour shows a first-time user.</p>
+      </div>
+      <div class="tour">
+        <figure>
+          <img src="gifs/check.gif" width="330" height="440" loading="lazy" alt="Screen recording: a token address is pasted and the check runs.">
+          <figcaption><strong>Check any token</strong><span>Paste an address or scan a QR code. The answer takes a few seconds.</span></figcaption>
+        </figure>
+        <figure>
+          <img src="gifs/watch.gif" width="330" height="440" loading="lazy" alt="Screen recording: watching a token, setting its alerts and adding home screen widgets.">
+          <figcaption><strong>Watch it your way</strong><span>Price and market cap targets, move alerts, regular updates, and seven widgets.</span></figcaption>
+        </figure>
+        <figure>
+          <img src="gifs/browser.gif" width="330" height="440" loading="lazy" alt="Screen recording: Jupiter in the Mintseer browser, connecting through the Mintseer wallet.">
+          <figcaption><strong>Use dApps safely</strong><span>Pick Mintseer in a site's wallet list and approve in your own wallet.</span></figcaption>
+        </figure>
+      </div>
+      <div class="gallery">
+        <figure><img src="screens/alerts.webp" width="540" height="1133" loading="lazy" alt="The alert editor for one token."><figcaption>Alerts per token</figcaption></figure>
+        <figure><img src="screens/widgets.webp" width="540" height="1133" loading="lazy" alt="Token grid, biggest movers and token strip widgets on a home screen."><figcaption>Home screen widgets</figcaption></figure>
+        <figure><img src="screens/shortcuts.webp" width="540" height="1133" loading="lazy" alt="Scan home shortcuts, recent checks and Try one."><figcaption>Shortcuts you choose</figcaption></figure>
+        <figure><img src="screens/wallet-help.webp" width="540" height="1133" loading="lazy" alt="A guide to install a wallet app and create a wallet."><figcaption>Help getting a wallet</figcaption></figure>
       </div>
     </div>
   </section>

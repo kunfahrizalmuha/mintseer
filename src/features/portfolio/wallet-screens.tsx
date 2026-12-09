@@ -11,6 +11,7 @@ import {
 } from '@solana/kit'
 import { getTransferSolInstruction } from '@solana-program/system'
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
+import { connectWallet, helpIfNoWallet } from '@/features/wallet-help/wallet-help'
 import * as Clipboard from 'expo-clipboard'
 import * as Haptics from 'expo-haptics'
 import { Button } from 'heroui-native/button'
@@ -71,12 +72,18 @@ export function ProfilesScreen() {
   const connectAnother = async () => {
     try {
       if (wallet.account) await wallet.disconnect()
-      const account = await wallet.connect()
+      const account = await connectWallet(wallet.connect)
       upsertProfile({ address: account.address, kind: 'connected', label: account.label ?? 'Mobile wallet' })
       logEvent('wallet', 'Wallet connected', shortAddress(account.address))
       setNote({ text: `Connected ${shortAddress(account.address)}.`, tone: 'ok' })
-    } catch {
-      setNote({ text: 'The wallet did not connect. Open your wallet app and try again.', tone: 'error' })
+    } catch (error) {
+      const missing = helpIfNoWallet(error)
+      setNote({
+        text: missing
+          ? 'No wallet app on this phone yet. Install one, create your wallet, then connect.'
+          : 'The wallet did not connect. Open your wallet app and try again.',
+        tone: 'error',
+      })
     }
   }
 
@@ -339,7 +346,7 @@ export function SendScreen() {
     }
     setNote({ text: 'Your wallet will ask you to approve the transfer.', tone: 'info' })
     try {
-      const account = wallet.account ?? (await wallet.connect())
+      const account = wallet.account ?? (await connectWallet(wallet.connect))
       const blockhash = await getLatestBlockhash(cluster.url)
       const source = createNoopSigner(toAddress(account.address))
       const message = pipe(
@@ -362,6 +369,7 @@ export function SendScreen() {
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined)
       setNote({ signature, text: `Sent ${sol} SOL. It confirms in a few seconds.`, tone: 'ok' })
     } catch (error) {
+      helpIfNoWallet(error)
       const text = error instanceof Error ? error.message : 'The transfer did not go through.'
       logEvent('error', 'Transfer failed', text)
       setNote({ text, tone: 'error' })

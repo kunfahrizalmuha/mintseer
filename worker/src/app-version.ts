@@ -5,15 +5,15 @@ import { dataResponse } from './http'
 // constant and redeploy, or set the APP_LATEST_JSON variable on the host to the same shape (no code change).
 export const APP_LATEST = {
   notes: [
-    "Use Solana dApps inside Mintseer: pick Mintseer in a site's wallet list and approve in Seed Vault, Phantom or Solflare.",
-    'Buy, sell and send work on networks that cannot reach the public Solana servers.',
-    'Safer swaps and transfers: Mintseer checks each transaction and the address before your wallet opens.',
-    'Intro banners on the Scan home, and fixes for the Scan tab and permission buttons.',
+    'A how-to tour with screen recordings, and help getting a wallet app if you have none.',
+    'Your own alerts per token: price and market cap targets, move size and direction, regular price updates.',
+    'Five new home screen widgets, and shortcuts on the Scan home that you can add or remove.',
+    'Connected apps shows which wallet each site uses. Links can open in the Mintseer browser or your phone browser.',
   ],
-  publishedAt: '2026-12-07',
+  publishedAt: '2026-12-09',
   url: 'https://github.com/kunfahrizalmuha/mintseer/releases/latest',
-  version: '1.1.1',
-  versionCode: 3,
+  version: '1.2.0',
+  versionCode: 4,
 }
 
 type Latest = typeof APP_LATEST

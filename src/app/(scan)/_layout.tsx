@@ -1,10 +1,11 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { type Href, useRouter } from 'expo-router'
 import { Stack } from 'expo-router/stack'
-import { Pressable } from 'react-native'
+import { Pressable, View } from 'react-native'
 
 import { useTheme } from '@/features/shell/data-access/use-theme'
 import { BrandLockup } from '@/features/shell/ui/brand-mark'
+import { openTour } from '@/features/tour/tour'
 
 // Screens opened straight from a link, alert or shortcut still get the Scan home underneath, so Back and a tap
 // on the Scan tab always lead home.
@@ -21,6 +22,16 @@ export default function ScanLayout() {
         options={{
           headerTitle: () => <BrandLockup />,
           headerRight: () => (
+            <View className="flex-row gap-2">
+              <Pressable
+                accessibilityLabel="How to use Mintseer"
+                accessibilityRole="button"
+                className="h-11 w-11 items-center justify-center rounded-full bg-surface"
+                hitSlop={4}
+                onPress={openTour}
+              >
+                <Ionicons color={foregroundColor} name="help" size={20} />
+              </Pressable>
             <Pressable
               accessibilityLabel="Settings"
               accessibilityRole="button"
@@ -30,6 +41,7 @@ export default function ScanLayout() {
             >
               <Ionicons color={foregroundColor} name="settings-outline" size={20} />
             </Pressable>
+            </View>
           ),
           title: 'Scan',
         }}
