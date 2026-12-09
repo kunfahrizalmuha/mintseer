@@ -27,6 +27,9 @@ export type WatchItem = {
   // This token's own move alert: how big a move since the last alert, and in which direction. Without it the
   // app-wide default (10%, both ways) applies.
   move?: { pct: number; direction: MoveDirection }
+  // Hourly closing prices of the last day, for the sparkline on widgets.
+  spark?: number[]
+  sparkAt?: number
   // A regular price update notification, in minutes between updates. Off when missing or 0.
   updateEveryMin?: number
   lastUpdateAt?: number

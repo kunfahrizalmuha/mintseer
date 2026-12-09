@@ -1,6 +1,8 @@
 import * as BackgroundTask from 'expo-background-task'
 import * as TaskManager from 'expo-task-manager'
 
+import { refreshTraders } from '@/features/copy/data-access/refresh-traders'
+import { getTraders } from '@/features/copy/data-access/traders-store'
 import { checkForUpdateInBackground } from '@/features/update/app-update'
 import { updateWatchlistWidget } from '@/features/watch/widget/widget-task-handler'
 
@@ -14,10 +16,10 @@ export const WATCH_TASK = 'mintseer-watch-check'
 // Must be defined at module load, before the app renders, so Android can wake it with the app closed.
 TaskManager.defineTask(WATCH_TASK, async () => {
   try {
-    if (getWatchlist().length) {
-      await refreshWatchlist({ notify: true })
-      await updateWatchlistWidget()
-    }
+    if (getWatchlist().length) await refreshWatchlist({ notify: true })
+    // Traders the user follows: new trades become alerts.
+    if (getTraders().length) await refreshTraders({ notify: true })
+    if (getWatchlist().length || getTraders().length) await updateWatchlistWidget()
     // At most twice a day: is there a newer Mintseer? One notification per new version.
     await checkForUpdateInBackground((release) => sendUpdateNotice(release))
     return BackgroundTask.BackgroundTaskResult.Success

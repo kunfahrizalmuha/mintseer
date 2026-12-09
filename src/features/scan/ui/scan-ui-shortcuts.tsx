@@ -11,6 +11,8 @@ import { PressableScale } from '@/features/shell/ui/motion'
 import { Sheet } from '@/features/shell/ui/sheet'
 import { Text } from '@/features/shell/ui/text'
 import { openTour } from '@/features/tour/tour'
+import { showWatchView } from '@/features/watch/watch-feature-list'
+import { openXrayChooser } from '@/features/xray/xray-chooser'
 
 // The round shortcut buttons on the Scan home. The user picks which ones are there: Edit opens a list where each
 // shortcut can be added or removed. The choice is kept on the phone.
@@ -29,6 +31,8 @@ const ALL: Shortcut[] = [
   { about: 'Pools created in the last hours', icon: 'sparkles-outline', id: 'new', label: 'New' },
   { about: 'Swap one token for another', icon: 'swap-horizontal-outline', id: 'swap', label: 'Swap' },
   { about: 'Your balances and history', icon: 'wallet-outline', id: 'wallet', label: 'Wallet' },
+  { about: 'What any wallet holds and how risky it is', icon: 'scan-circle-outline', id: 'xray', label: 'X-ray' },
+  { about: 'Follow traders and copy their trades', icon: 'people-outline', id: 'copy', label: 'Copy' },
   { about: 'Send SOL', icon: 'paper-plane-outline', id: 'send', label: 'Send' },
   { about: 'Your address and QR code', icon: 'download-outline', id: 'receive', label: 'Receive' },
   { about: 'Open Solana dApps with a site check', icon: 'globe-outline', id: 'browser', label: 'Browser' },
@@ -37,8 +41,8 @@ const ALL: Shortcut[] = [
   { about: 'The how-to tour', icon: 'help-circle-outline', id: 'tour', label: 'How to' },
   { about: 'Currency, network, theme and more', icon: 'settings-outline', id: 'settings', label: 'Settings' },
 ]
-const DEFAULT = ['paste', 'qr', 'trending', 'watchlist', 'news', 'stocks', 'swap']
-const MAX = 11
+const DEFAULT = ['paste', 'qr', 'trending', 'watchlist', 'news', 'stocks', 'swap', 'xray', 'copy']
+const MAX = 15
 
 const storage = createMMKV({ id: 'mintseer-ui' })
 const KEY = 'shortcuts'
@@ -109,6 +113,11 @@ export function ScanUiShortcuts({ onPaste }: { onPaste: () => void }) {
     trending: () => explore('trending'),
     wallet: () => router.navigate('/wallet' as Href),
     watchlist: () => router.navigate('/watch' as Href),
+    copy: () => {
+      showWatchView('traders')
+      router.navigate('/watch' as Href)
+    },
+    xray: openXrayChooser,
   }
 
   const toggle = (id: string) => {

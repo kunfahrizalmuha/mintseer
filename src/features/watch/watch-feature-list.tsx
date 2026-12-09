@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { type Href, useFocusEffect, useRouter } from 'expo-router'
-import { Fragment, useCallback, useEffect, useState } from 'react'
+import { Fragment, useCallback, useEffect, useState, useSyncExternalStore } from 'react'
 import { AppState, Pressable, RefreshControl, ScrollView, View } from 'react-native'
 import { FadeInItem } from '@/features/shell/ui/motion'
 
@@ -20,6 +20,8 @@ import {
   type WatchItem,
 } from './data-access/watchlist-store'
 import { updateWatchlistWidget } from './widget/widget-task-handler'
+import { CopyFeature } from '@/features/copy/copy-feature'
+
 import { WatchUiControls } from './watch-ui-controls'
 import { WatchUiEmptyPopup, WatchUiWidgetPicker } from './watch-ui-widget-picker'
 import { ActionButton } from '@/features/shell/ui/action-button'
@@ -66,7 +68,53 @@ function WatchRow({ item, onPress }: { item: WatchItem; onPress: () => void }) {
   )
 }
 
+// The Watch tab has two views: tokens and traders. Shortcuts elsewhere can ask for one.
+type WatchView = 'tokens' | 'traders'
+let wantedView: { view: WatchView; n: number } | null = null
+const viewListeners = new Set<() => void>()
+export function showWatchView(view: WatchView) {
+  wantedView = { n: (wantedView?.n ?? 0) + 1, view }
+  viewListeners.forEach((l) => l())
+}
+
+function ViewSwitch({ onChange, view }: { view: WatchView; onChange: (v: WatchView) => void }) {
+  const { mutedColor, onAccentColor } = useTheme()
+  const options: { key: WatchView; label: string; icon: 'eye-outline' | 'people-outline' }[] = [
+    { icon: 'eye-outline', key: 'tokens', label: 'Tokens' },
+    { icon: 'people-outline', key: 'traders', label: 'Copy traders' },
+  ]
+  return (
+    <View accessibilityRole="tablist" className="flex-row rounded-full bg-surface p-1">
+      {options.map((o) => (
+        <Pressable
+          accessibilityRole="tab"
+          accessibilityState={{ selected: view === o.key }}
+          className={`min-h-11 flex-1 flex-row items-center justify-center gap-2 rounded-full ${view === o.key ? 'bg-accent' : ''}`}
+          key={o.key}
+          onPress={() => onChange(o.key)}
+        >
+          <Ionicons color={view === o.key ? onAccentColor : mutedColor} name={o.icon} size={18} />
+          <Text className={`text-sm font-semibold ${view === o.key ? 'text-accent-foreground' : 'text-muted'}`}>{o.label}</Text>
+        </Pressable>
+      ))}
+    </View>
+  )
+}
+
 export function WatchFeatureList() {
+  const [view, setView] = useState<WatchView>(() => wantedView?.view ?? 'tokens')
+  const request = useSyncExternalStore(
+    (l) => {
+      viewListeners.add(l)
+      return () => viewListeners.delete(l)
+    },
+    () => wantedView,
+  )
+  const [seenView, setSeenView] = useState(() => wantedView?.n ?? 0)
+  if (request && request.n !== seenView) {
+    setSeenView(request.n)
+    setView(request.view)
+  }
   const router = useRouter()
   const { tintColor } = useTheme()
   const items = useWatchlist()
@@ -117,6 +165,10 @@ export function WatchFeatureList() {
       contentContainerClassName="gap-6 px-4 pt-4 pb-10"
       refreshControl={<RefreshControl onRefresh={() => void checkNow()} refreshing={refreshing} />}
     >
+      <ViewSwitch onChange={setView} view={view} />
+      {view === 'traders' ? <CopyFeature /> : null}
+      {view === 'tokens' ? (
+        <>
       <View className="gap-2">
         <Text accessibilityRole="header" className="text-[23px] font-semibold text-foreground">
           Watchlist
@@ -218,6 +270,8 @@ export function WatchFeatureList() {
         >
           <Text className="text-sm text-fail">Remove all watched tokens</Text>
         </Pressable>
+      ) : null}
+        </>
       ) : null}
       <WatchUiWidgetPicker onClose={() => setPicker(null)} onResult={setMessage} open={picker === 'widgets'} />
       <WatchUiEmptyPopup onClose={() => setPicker(null)} open={picker === 'empty'} />

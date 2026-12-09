@@ -4,6 +4,8 @@ import type { CgList, CgPoolAttributes, CgTokenAttributes } from '@/features/sca
 import { formatPercent, formatPrice, formatSignedPercent, formatUsdWords, toNumber } from '@/features/scan/util/format'
 
 import { sendTokenAlert } from './alerts'
+import { cacheWidgetLogos } from '@/features/watch/widget/widget-logos'
+
 import { getWatchlist, saveWatchlist, type WatchItem } from './watchlist-store'
 
 const PRICE_ALERT_PCT = 10
@@ -206,6 +208,26 @@ export async function refreshWatchlist({
       lastUpdateAt: updateDue ? now : item.lastUpdateAt,
     }
   })
+  // Widgets draw a sparkline and a logo for the first tokens; both are refreshed at most every half hour.
+  const due = next.slice(0, 6).filter((item) => now - (item.sparkAt ?? 0) > 30 * 60_000)
+  const sparks = await Promise.all(
+    due.map((item) =>
+      apiGet<{ data?: { attributes?: { ohlcv_list?: number[][] } } }>(
+        `/v1/cg/onchain/networks/solana/tokens/${item.mint}/ohlcv/hour`,
+        { aggregate: 1, limit: 24 },
+      )
+        .then((doc) => (doc?.data?.attributes?.ohlcv_list ?? []).map((row) => row[4]).reverse())
+        .catch(() => null),
+    ),
+  )
+  due.forEach((item, index) => {
+    const spark = sparks[index]
+    if (spark && spark.length >= 4) {
+      const target = next.find((x) => x.mint === item.mint)
+      if (target) Object.assign(target, { spark, sparkAt: now })
+    }
+  })
+  await cacheWidgetLogos(next.map((item) => ({ imageUrl: item.imageUrl, mint: item.mint }))).catch(() => undefined)
   saveWatchlist(next)
 
   if (notify) {

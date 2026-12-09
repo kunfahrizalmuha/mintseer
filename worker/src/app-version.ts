@@ -5,15 +5,15 @@ import { dataResponse } from './http'
 // constant and redeploy, or set the APP_LATEST_JSON variable on the host to the same shape (no code change).
 export const APP_LATEST = {
   notes: [
-    'A how-to tour with screen recordings, and help getting a wallet app if you have none.',
-    'Your own alerts per token: price and market cap targets, move size and direction, regular price updates.',
-    'Five new home screen widgets, and shortcuts on the Scan home that you can add or remove.',
-    'Connected apps shows which wallet each site uses. Links can open in the Mintseer browser or your phone browser.',
+    'Copy traders: follow any wallet, get an alert when it trades, and copy the trade with one tap.',
+    'Wallet X-ray for your wallet or any other address: value, profit, risk and recent trades.',
+    'Nine home screen widgets, now with token logos, 24 hour charts and market cap.',
+    'New widgets: a large token chart and a feed of the traders you follow.',
   ],
-  publishedAt: '2026-12-09',
+  publishedAt: '2026-12-10',
   url: 'https://github.com/kunfahrizalmuha/mintseer/releases/latest',
-  version: '1.2.0',
-  versionCode: 4,
+  version: '1.3.0',
+  versionCode: 5,
 }
 
 type Latest = typeof APP_LATEST

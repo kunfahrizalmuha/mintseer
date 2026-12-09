@@ -12,7 +12,7 @@
       ],
       "package": "com.mintseer.app",
       "predictiveBackGestureEnabled": false,
-      "versionCode": 4
+      "versionCode": 5
     },
     "experiments": {
       "reactCompiler": true,
@@ -164,6 +164,29 @@
               "targetCellHeight": 1,
               "resizeMode": "horizontal|vertical",
               "updatePeriodMillis": 1800000
+            },
+            {
+              "name": "TokenChart",
+              "label": "Mintseer token chart",
+              "description": "Your main token with a 24 hour chart and market cap",
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 1800000,
+              "minWidth": "250dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2
+            },
+            {
+              "name": "CopyFeed",
+              "label": "Mintseer traders",
+              "description": "The latest trades of the traders you follow",
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 1800000,
+              "minWidth": "250dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
+              "maxResizeHeight": "480dp"
             }
           ]
         }
@@ -191,6 +214,6 @@
       "favicon": "./assets/images/favicon.png",
       "output": "static"
     },
-    "version": "1.2.0"
+    "version": "1.3.0"
   }
 }

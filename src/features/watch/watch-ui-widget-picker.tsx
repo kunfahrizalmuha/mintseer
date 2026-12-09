@@ -15,6 +15,8 @@ import { WIDGETS } from './widget/widget-task-handler'
 type IconName = ComponentProps<typeof Ionicons>['name']
 
 const ICONS: Record<string, IconName> = {
+  CopyFeed: 'people-outline',
+  TokenChart: 'analytics-outline',
   Movers: 'swap-vertical',
   RiskBoard: 'shield-half-outline',
   Ticker: 'ellipsis-horizontal',
@@ -24,7 +26,7 @@ const ICONS: Record<string, IconName> = {
   Watchlist: 'list-outline',
 }
 
-// The seven home-screen widget designs. Tapping one asks Android to place it.
+// The home-screen widget designs. Tapping one asks Android to place it.
 export function WatchUiWidgetPicker({
   onClose,
   onResult,

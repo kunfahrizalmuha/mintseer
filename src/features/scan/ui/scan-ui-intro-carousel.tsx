@@ -19,6 +19,7 @@ import { BrandMark } from '@/features/shell/ui/brand-mark'
 import { PressableScale } from '@/features/shell/ui/motion'
 import { Text } from '@/features/shell/ui/text'
 import { TokenLogo } from '@/features/shell/ui/token-logo'
+import { openXrayChooser } from '@/features/xray/xray-chooser'
 
 // The intro banners at the top of the Scan home: one card per thing Mintseer does, each opening that feature.
 // They slide by themselves every few seconds (not with reduced motion) and stop while the user swipes.
@@ -131,7 +132,7 @@ const SLIDES: Slide[] = [
   {
     art: () => <IconArt badge="scan" icon="wallet-outline" />,
     body: 'See what any wallet holds and how risky its tokens are, before you follow it.',
-    cta: 'Open wallet',
+    cta: 'Pick a wallet',
     eyebrow: 'Wallet X-ray',
     href: '/wallet' as Href,
     key: 'xray',
@@ -243,7 +244,13 @@ export function ScanUiIntroCarousel() {
           <View style={{ marginRight: index === SLIDES.length - 1 ? 0 : GAP }}>
             <SlideCard
               // Tabs are switched to; token reports open on top of the Scan home.
-              onPress={() => (typeof item.href === 'string' ? router.navigate(item.href) : router.push(item.href))}
+              onPress={() =>
+                item.key === 'xray'
+                  ? openXrayChooser()
+                  : typeof item.href === 'string'
+                    ? router.navigate(item.href)
+                    : router.push(item.href)
+              }
               slide={item}
               width={cardWidth}
             />

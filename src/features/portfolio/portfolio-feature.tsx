@@ -3,6 +3,7 @@ import { type Address } from '@solana/kit'
 import { useQuery } from '@tanstack/react-query'
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
 import { connectWallet, helpIfNoWallet } from '@/features/wallet-help/wallet-help'
+import { openXrayChooser } from '@/features/xray/xray-chooser'
 import { type Href, useRouter } from 'expo-router'
 import { Skeleton } from 'heroui-native/skeleton'
 import { Fragment, useEffect, useState } from 'react'
@@ -105,10 +106,12 @@ function ActionButton({
   href,
   icon,
   label,
+  onPress,
 }: {
   icon: React.ComponentProps<typeof Ionicons>['name']
   label: string
-  href: Href
+  href?: Href
+  onPress?: () => void
 }) {
   const router = useRouter()
   const { foregroundColor } = useTheme()
@@ -117,7 +120,7 @@ function ActionButton({
       accessibilityLabel={label}
       accessibilityRole="button"
       className="flex-1 items-center gap-2"
-      onPress={() => router.push(href)}
+      onPress={onPress ?? (() => href && router.push(href))}
     >
       <View className="h-14 w-14 items-center justify-center rounded-full bg-surface">
         <Ionicons color={foregroundColor} name={icon} size={24} />
@@ -294,11 +297,7 @@ export function PortfolioFeature() {
         <ActionButton href={'/wallet/receive' as Href} icon="qr-code-outline" label="Receive" />
         <ActionButton href={'/wallet/send' as Href} icon="paper-plane-outline" label="Send" />
         <ActionButton href={'/trade/select' as Href} icon="swap-horizontal-outline" label="Swap" />
-        <ActionButton
-          href={{ params: { address: profile.address }, pathname: '/wallet-xray/[address]' } as Href}
-          icon="scan-circle-outline"
-          label="X-ray"
-        />
+        <ActionButton icon="scan-circle-outline" label="X-ray" onPress={openXrayChooser} />
       </View>
 
       <View accessibilityRole="tablist" className="flex-row rounded-full bg-surface p-1">
