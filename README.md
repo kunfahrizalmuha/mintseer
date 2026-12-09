@@ -14,6 +14,8 @@
   &nbsp;·&nbsp;
   <a href="https://kunfahrizalmuha.github.io/mintseer/">Website</a>
   &nbsp;·&nbsp;
+  <a href="https://www.youtube.com/watch?v=MAJP7iP-TJc">Demo video</a>
+  &nbsp;·&nbsp;
   <a href="#run-it-yourself">Build it yourself</a>
   &nbsp;·&nbsp;
   <a href="#security">Security</a>
