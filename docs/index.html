@@ -76,35 +76,55 @@ p { margin: 0; }
 .btn-raised:hover { background: #262A32; color: var(--fog); }
 .btn svg { flex: none; }
 
-/* Header */
-.top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-block: 20px; }
+/* Header: stays on top with the menu, so every part of the page is one tap away. */
+.top { position: sticky; top: 0; z-index: 20; background: var(--ink); border-bottom: 1px solid #16181D; }
+.bar { display: flex; align-items: center; gap: 16px; min-height: 68px; }
 .brand { display: inline-flex; align-items: center; gap: 10px; color: var(--fog); text-decoration: none; font-weight: 600; font-size: 22px; letter-spacing: -0.03em; }
 .brand:hover { color: var(--fog); }
 .brand img { width: 40px; height: 25px; }
-.nav { display: flex; align-items: center; gap: 4px; }
-.nav a:not(.btn) { color: var(--slate); text-decoration: none; padding: 12px 12px; border-radius: 999px; font-size: 15px; }
-.nav a:not(.btn):hover { color: var(--fog); background: var(--surface); }
-.nav .btn { min-height: 44px; padding: 0 18px; font-size: 15px; margin-left: 8px; }
-.nav .btn { white-space: nowrap; }
-@media (max-width: 720px) { .nav a.hide-sm { display: none; } }
-@media (max-width: 440px) { .nav a.hide-xs { display: none; } .nav .btn { margin-left: 0; padding: 0 16px; } .brand { font-size: 20px; } }
+.nav { display: flex; align-items: center; gap: 2px; margin-left: auto; }
+.nav a { color: var(--slate); text-decoration: none; padding: 12px 12px; border-radius: 999px; font-size: 15px; }
+.nav a:hover, .nav a[aria-current="true"] { color: var(--fog); background: var(--surface); }
+.bar-end { display: flex; align-items: center; gap: 8px; }
+.bar-end .btn { min-height: 44px; padding: 0 18px; font-size: 15px; white-space: nowrap; }
+.menu { display: none; position: relative; }
+.menu summary { list-style: none; width: 44px; height: 44px; border-radius: 999px; background: var(--surface); display: grid; place-content: center; cursor: pointer; color: var(--fog); }
+.menu summary::-webkit-details-marker { display: none; }
+.menu-list { position: absolute; right: 0; top: 52px; width: min(280px, 86vw); background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 8px; display: grid; box-shadow: 0 16px 40px rgba(0,0,0,.5); }
+.menu-list a { color: var(--fog); text-decoration: none; padding: 13px 14px; border-radius: 12px; font-size: 16px; }
+.menu-list a:hover { background: var(--raised); color: var(--fog); }
+@media (max-width: 980px) { .nav { display: none; } .bar-end { margin-left: auto; } .menu { display: block; } }
+/* Very narrow phones: the menu and the hero carry Download, so the header button steps aside. */
+@media (max-width: 400px) { .brand { font-size: 20px; } .bar-end .btn { display: none; } }
+section[id] { scroll-margin-top: 76px; }
 
-/* Hero */
-.hero { display: grid; grid-template-columns: 1.15fr .85fr; gap: 56px; align-items: center; padding-block: 48px 96px; }
-.hero h1 { font-size: clamp(40px, 6.2vw, 72px); line-height: 1.02; letter-spacing: -0.035em; font-weight: 700; max-width: 12ch; }
+/* Hero carousel: one slide per thing Mintseer does. It scrolls by swipe without scripts; with scripts it also
+   has arrows, dots, a pause button and moves on by itself (not with reduced motion). */
+.carousel { padding: 0; border-top: 0; }
+.slides { display: flex; margin: 0; padding: 0; list-style: none; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.slides::-webkit-scrollbar { display: none; }
+.slide { flex: 0 0 100%; scroll-snap-align: start; }
+.hero { display: grid; grid-template-columns: 1.15fr .85fr; gap: 56px; align-items: center; padding-block: 48px 40px; min-height: 640px; }
+.hero h1, .slide-title { font-size: clamp(38px, 5.6vw, 68px); line-height: 1.04; letter-spacing: -0.035em; font-weight: 700; max-width: 13ch; margin: 0; text-wrap: balance; }
 .hero .lede { margin-top: 24px; font-size: 19px; line-height: 1.6; color: var(--slate); max-width: 52ch; }
 .hero .lede strong { color: var(--fog); font-weight: 600; }
 .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
 .facts { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 28px 0 0; padding: 0; list-style: none; color: var(--slate); font-size: 15px; }
 .facts li { display: inline-flex; align-items: center; gap: 8px; }
-
-.phone {
-  justify-self: center; width: min(340px, 100%); border-radius: 32px; overflow: hidden;
-  border: 1px solid var(--border); background: var(--surface);
-}
+/* Every slide's screen has the same box, so the page does not jump when slides change. */
+.phone { justify-self: center; width: min(300px, 100%); aspect-ratio: 3 / 5; object-fit: cover; object-position: top; border-radius: 32px; border: 1px solid var(--border); background: var(--surface); }
+.carousel-bar { display: flex; align-items: center; gap: 10px; padding-bottom: 56px; }
+.carousel-bar[hidden] { display: none; }
+.round { width: 44px; height: 44px; border-radius: 999px; border: 0; background: var(--surface); color: var(--fog); display: grid; place-content: center; cursor: pointer; }
+.round:hover { background: var(--raised); }
+.dots { display: flex; align-items: center; gap: 2px; }
+.dots button { width: 28px; height: 44px; border: 0; background: none; padding: 0; cursor: pointer; display: grid; place-content: center; }
+.dots button::before { content: ""; width: 8px; height: 8px; border-radius: 999px; background: var(--border); transition: width .2s var(--ease), background-color .2s var(--ease); }
+.dots button[aria-current="true"]::before { width: 22px; background: var(--fog); }
+@media (max-width: 420px) { .carousel-bar { gap: 4px; } .dots button { width: 20px; } }
 @media (max-width: 900px) {
-  .hero { grid-template-columns: 1fr; gap: 48px; padding-block: 24px 72px; }
-  .hero .phone { width: min(300px, 100%); }
+  .hero { grid-template-columns: 1fr; gap: 36px; padding-block: 28px 28px; min-height: 0; align-content: start; }
+  .hero .phone { width: min(260px, 100%); }
 }
 
 /* Sections */
@@ -213,44 +233,135 @@ footer { border-top: 1px solid #16181D; padding-block: 48px 64px; color: var(--s
 <body>
 <a class="skip" href="#main">Skip to content</a>
 
-<header class="wrap top">
-  <a class="brand" href="./" aria-label="Mintseer home">
-    <img src="mark.svg" alt="" width="40" height="25">
-    mintseer
-  </a>
-  <nav class="nav" aria-label="Main">
-    <a class="hide-sm" href="#checks">Checks</a>
-    <a class="hide-sm" href="#security">Security</a>
-    <a class="hide-xs" href="https://github.com/kunfahrizalmuha/mintseer">Source</a>
-    <a class="btn btn-primary" href="https://github.com/kunfahrizalmuha/mintseer/releases/latest/download/Mintseer.apk">Download APK</a>
-  </nav>
+<header class="top">
+  <div class="wrap bar">
+    <a class="brand" href="./" aria-label="Mintseer home">
+      <img src="mark.svg" alt="" width="40" height="25">
+      mintseer
+    </a>
+    <nav class="nav" aria-label="Main">
+      <a href="#checks">Checks</a>
+      <a href="#features">Features</a>
+      <a href="#tour">Tour</a>
+      <a href="#security">Security</a>
+      <a href="#data">Data</a>
+      <a href="#get">Download</a>
+      <a href="https://github.com/kunfahrizalmuha/mintseer">Source</a>
+    </nav>
+    <div class="bar-end">
+      <a class="btn btn-primary" href="https://github.com/kunfahrizalmuha/mintseer/releases/latest/download/Mintseer.apk">Download APK</a>
+      <details class="menu">
+        <summary aria-label="Menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></summary>
+        <nav class="menu-list" aria-label="Sections">
+      <a href="#checks">Checks</a>
+      <a href="#features">Features</a>
+      <a href="#tour">Tour</a>
+      <a href="#security">Security</a>
+      <a href="#data">Data</a>
+      <a href="#get">Download</a>
+          <a href="https://github.com/kunfahrizalmuha/mintseer">Source code</a>
+          <a href="https://github.com/kunfahrizalmuha/mintseer/releases">All releases</a>
+        </nav>
+      </details>
+    </div>
+  </div>
 </header>
 
 <main id="main">
-  <div class="wrap hero">
-    <div>
-      <h1>Check a Solana token before you buy it.</h1>
-      <p class="lede">Mintseer is an Android app for the <strong>Solana Seeker</strong>. Paste a token address or scan its QR code, and it runs <strong>19 safety checks</strong>, each explained in one plain sentence. When you trade or use a dApp, your own wallet app signs. Mintseer never holds a key.</p>
-      <div class="actions">
-        <a class="btn btn-primary" href="https://github.com/kunfahrizalmuha/mintseer/releases/latest/download/Mintseer.apk">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>
-          Download the APK
-        </a>
-        <a class="btn btn-raised" href="https://github.com/kunfahrizalmuha/mintseer">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.61.07-.61 1 .07 1.53 1.03 1.53 1.03.9 1.52 2.34 1.08 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.02a9.6 9.6 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.38.2 2.4.1 2.65.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.69-4.57 4.93.36.31.68.92.68 1.85v2.75c0 .27.18.58.69.48A10 10 0 0 0 12 2z"/></svg>
-          Read the source
-        </a>
-      </div>
-      <ul class="facts" aria-label="Release facts">
-        <li>Version 1.2.0</li>
-        <li>Android 7 or newer</li>
-        <li>93 MB</li>
-        <li>Apache 2.0</li>
-      </ul>
+  <section class="carousel" aria-roledescription="carousel" aria-label="What Mintseer does">
+    <ul class="slides" id="slides">
+      <li class="slide" id="slide-1" aria-label="1 of 6">
+        <div class="wrap hero">
+          <div>
+            <h1>Check a Solana token before you buy it.</h1>
+            <p class="lede">Mintseer is an Android app for the <strong>Solana Seeker</strong>. Paste a token address or scan its QR code, and it runs <strong>19 safety checks</strong>, each explained in one plain sentence. Your own wallet app signs. Mintseer never holds a key.</p>
+            <div class="actions">
+            <a class="btn btn-primary" href="https://github.com/kunfahrizalmuha/mintseer/releases/latest/download/Mintseer.apk"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>Download the APK</a>
+            <a class="btn btn-raised" href="https://github.com/kunfahrizalmuha/mintseer">Read the source</a>
+            </div>
+          <ul class="facts" aria-label="Release facts">
+            <li>Version 1.2.0</li>
+            <li>Android 7 or newer</li>
+            <li>93 MB</li>
+            <li>Apache 2.0</li>
+          </ul>
+          </div>
+          <img class="phone" src="screens/report.webp" width="540" height="1133" fetchpriority="high" alt="Mintseer's check of Jupiter: Looks OK, low risk, score 15 of 100, with jump buttons and a price chart.">
+        </div>
+      </li>
+      <li class="slide" id="slide-2" aria-label="2 of 6">
+        <div class="wrap hero">
+          <div>
+            <p class="slide-title">Alerts and widgets that are yours.</p>
+            <p class="lede">Watch a token and set your own alerts: <strong>price and market cap targets</strong>, moves of 5 to 50%, and regular price updates. Seven home screen widgets keep it in sight.</p>
+            <div class="actions">
+            <a class="btn btn-primary" href="#tour">See it work</a>
+            <a class="btn btn-raised" href="#features">All features</a>
+            </div>
+          </div>
+          <img class="phone" src="screens/alerts.webp" width="540" height="1133" loading="lazy" alt="The alert editor for one token: targets, move size and direction, price updates and mute.">
+        </div>
+      </li>
+      <li class="slide" id="slide-3" aria-label="3 of 6">
+        <div class="wrap hero">
+          <div>
+            <p class="slide-title">Use Solana dApps without leaving the app.</p>
+            <p class="lede">The browser checks every address and warns about lookalike sites. Pick <strong>Mintseer</strong> in a site's wallet list, and Seed Vault, Phantom or Solflare opens to approve.</p>
+            <div class="actions">
+            <a class="btn btn-primary" href="#features">How the browser works</a>
+            <a class="btn btn-raised" href="#security">Security</a>
+            </div>
+          </div>
+          <img class="phone" src="screens/browser-wallets.webp" width="540" height="1133" loading="lazy" alt="Raydium's wallet list inside Mintseer, with Mintseer listed next to Phantom and Solflare.">
+        </div>
+      </li>
+      <li class="slide" id="slide-4" aria-label="4 of 6">
+        <div class="wrap hero">
+          <div>
+            <p class="slide-title">Made for people new to crypto.</p>
+            <p class="lede">A five-step tour with recordings of the real app. If the phone has no wallet yet, a guide helps you <strong>install one and create it</strong> in three steps.</p>
+            <div class="actions">
+            <a class="btn btn-primary" href="#get">How to install</a>
+            <a class="btn btn-raised" href="#tour">Watch the recordings</a>
+            </div>
+          </div>
+          <img class="phone" src="screens/wallet-help.webp" width="540" height="1133" loading="lazy" alt="A guide to install Phantom, Solflare or Backpack and create a wallet in three steps.">
+        </div>
+      </li>
+      <li class="slide" id="slide-5" aria-label="5 of 6">
+        <div class="wrap hero">
+          <div>
+            <p class="slide-title">CoinGecko data on every screen.</p>
+            <p class="lede">Token security, pools, trades, holders and price history, plus trending tokens, tokenized stocks and news. <strong>No API key ships in the app.</strong></p>
+            <div class="actions">
+            <a class="btn btn-primary" href="#data">What data it uses</a>
+            <a class="btn btn-raised" href="#checks">The 19 checks</a>
+            </div>
+          </div>
+          <img class="phone" src="screens/explore.webp" width="540" height="1133" loading="lazy" alt="Explore with trending Solana tokens, buyers in the last hour, prices and risk flags.">
+        </div>
+      </li>
+      <li class="slide" id="slide-6" aria-label="6 of 6">
+        <div class="wrap hero">
+          <div>
+            <p class="slide-title">Your keys never touch Mintseer.</p>
+            <p class="lede">Every signature happens in your wallet. Before it opens, Mintseer checks the swap and the address, and Connected apps shows <strong>which wallet each site uses</strong>.</p>
+            <div class="actions">
+            <a class="btn btn-primary" href="#security">Read the security notes</a>
+            <a class="btn btn-raised" href="https://github.com/kunfahrizalmuha/mintseer/blob/main/SECURITY.md">Report a problem</a>
+            </div>
+          </div>
+          <img class="phone" src="screens/connected-apps.webp" width="540" height="1133" loading="lazy" alt="Connected apps showing which wallet Jupiter is connected with.">
+        </div>
+      </li>
+    </ul>
+    <div class="wrap carousel-bar" id="carousel-bar" hidden>
+      <button class="round" type="button" id="prev" aria-label="Previous slide"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <div class="dots" id="dots"></div>
+      <button class="round" type="button" id="next" aria-label="Next slide"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+      <button class="round" type="button" id="pause" aria-label="Pause the slides" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path id="pause-icon" d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button>
     </div>
-    <img class="phone" src="screens/report.webp" width="540" height="1133" fetchpriority="high"
-      alt="Mintseer's check of Jupiter (JUP): Looks OK, low risk, score 15 of 100, one failed check about big holders, and a price chart.">
-  </div>
+  </section>
 
   <section id="checks" aria-labelledby="checks-title">
     <div class="wrap">
@@ -525,5 +636,64 @@ npm run android</pre>
   </div>
 </footer>
 
+<script>
+// Menu: closes after a link is chosen, and marks the section in view. Carousel: arrows, dots, pause and autoplay.
+(function () {
+  var menu = document.querySelector('.menu');
+  if (menu) menu.addEventListener('click', function (e) { if (e.target.closest('a')) menu.removeAttribute('open'); });
+  document.addEventListener('click', function (e) { if (menu && menu.open && !menu.contains(e.target)) menu.removeAttribute('open'); });
+
+  var links = [].slice.call(document.querySelectorAll('.nav a[href^="#"]'));
+  if ('IntersectionObserver' in window) {
+    var seen = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (!en.isIntersecting) return;
+        links.forEach(function (a) { a.setAttribute('aria-current', a.getAttribute('href') === '#' + en.target.id ? 'true' : 'false'); });
+      });
+    }, { rootMargin: '-45% 0px -50% 0px' });
+    links.forEach(function (a) { var t = document.querySelector(a.getAttribute('href')); if (t) seen.observe(t); });
+  }
+
+  var track = document.getElementById('slides'), bar = document.getElementById('carousel-bar');
+  if (!track || !bar) return;
+  var slides = track.children, dots = document.getElementById('dots'), pauseBtn = document.getElementById('pause');
+  var index = 0, timer = null, still = window.matchMedia('(prefers-reduced-motion: reduce)').matches, paused = still;
+  bar.hidden = false;
+  function go(i, smooth) {
+    index = (i + slides.length) % slides.length;
+    track.scrollTo({ left: index * track.clientWidth, behavior: smooth === false || still ? 'auto' : 'smooth' });
+    if (dots.children.length) paint();
+  }
+  for (var i = 0; i < slides.length; i++) (function (n) {
+    var b = document.createElement('button');
+    b.type = 'button'; b.setAttribute('aria-label', 'Slide ' + (n + 1));
+    b.addEventListener('click', function () { go(n); restart(); });
+    dots.appendChild(b);
+  })(i);
+  function paint() {
+    [].forEach.call(dots.children, function (d, n) { d.setAttribute('aria-current', n === index ? 'true' : 'false'); });
+  }
+  function mark() { index = track.clientWidth ? Math.round(track.scrollLeft / track.clientWidth) : 0; paint(); }
+  var settle = null;
+  track.addEventListener('scroll', function () { clearTimeout(settle); settle = setTimeout(mark, 120); }, { passive: true });
+  function stop() { clearInterval(timer); timer = null; }
+  function restart() { stop(); if (!paused) timer = setInterval(function () { go(index + 1); }, 6500); }
+  function setPaused(v) {
+    paused = v;
+    pauseBtn.setAttribute('aria-pressed', String(v));
+    pauseBtn.setAttribute('aria-label', v ? 'Play the slides' : 'Pause the slides');
+    document.getElementById('pause-icon').setAttribute('d', v ? 'M8 5v14l11-7z' : 'M7 5h4v14H7zM13 5h4v14h-4z');
+    restart();
+  }
+  document.getElementById('prev').addEventListener('click', function () { go(index - 1); restart(); });
+  document.getElementById('next').addEventListener('click', function () { go(index + 1); restart(); });
+  pauseBtn.addEventListener('click', function () { setPaused(!paused); });
+  var hold = document.querySelector('.carousel');
+  ['pointerenter', 'focusin', 'touchstart'].forEach(function (ev) { hold.addEventListener(ev, stop, { passive: true }); });
+  ['pointerleave', 'focusout'].forEach(function (ev) { hold.addEventListener(ev, restart); });
+  window.addEventListener('resize', function () { go(index, false); });
+  mark(); setPaused(paused);
+})();
+</script>
 </body>
 </html>
