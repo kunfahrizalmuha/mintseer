@@ -1,4 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
+import { useQuery } from '@tanstack/react-query'
 import {
   address as toAddress,
   appendTransactionMessageInstruction,
@@ -11,7 +12,6 @@ import {
 } from '@solana/kit'
 import { getTransferSolInstruction } from '@solana-program/system'
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
-import { connectWallet, helpIfNoWallet } from '@/features/wallet-help/wallet-help'
 import * as Clipboard from 'expo-clipboard'
 import * as Haptics from 'expo-haptics'
 import { Button } from 'heroui-native/button'
@@ -33,7 +33,20 @@ import {
   useProfiles,
 } from '@/features/settings/data-access/app-store'
 import { useTheme } from '@/features/shell/data-access/use-theme'
-import { getLatestBlockhash, sendSignedTransaction } from '@/features/trade/data-access/swap'
+import {
+  BASE_FEE_SOL,
+  getLatestBlockhash,
+  getSolBalance,
+  RENT_MINIMUM_SOL,
+  sendSignedTransaction,
+} from '@/features/trade/data-access/swap'
+import { describeError, errorForLog, PlainError } from '@/features/shell/data-access/friendly-error'
+import {
+  connectAnotherAccount,
+  signWithWallet,
+  useSigningWallet,
+  withWallet,
+} from '@/features/wallet/data-access/wallet-session'
 import { IconButton } from '@/features/shell/ui/icon-button'
 import { Text, TextInput } from '@/features/shell/ui/text'
 
@@ -57,6 +70,7 @@ export function ProfilesScreen() {
   const [input, setInput] = useState('')
   const [label, setLabel] = useState('')
   const [note, setNote] = useState<{ text: string; tone: 'ok' | 'error' } | null>(null)
+  const [connectNote, setConnectNote] = useState<{ text: string; tone: 'ok' | 'error' | 'info' } | null>(null)
 
   const addWatch = () => {
     const parsed = parseScanInput(input)
@@ -70,19 +84,17 @@ export function ProfilesScreen() {
   }
 
   const connectAnother = async () => {
+    setConnectNote({ text: 'Approve the connection in your wallet app.', tone: 'info' })
     try {
-      if (wallet.account) await wallet.disconnect()
-      const account = await connectWallet(wallet.connect)
+      const account = await connectAnotherAccount(wallet)
       upsertProfile({ address: account.address, kind: 'connected', label: account.label ?? 'Mobile wallet' })
-      logEvent('wallet', 'Wallet connected', shortAddress(account.address))
-      setNote({ text: `Connected ${shortAddress(account.address)}.`, tone: 'ok' })
+      setConnectNote({ text: `Connected ${shortAddress(account.address)}. It is now the wallet you see.`, tone: 'ok' })
     } catch (error) {
-      const missing = helpIfNoWallet(error)
-      setNote({
-        text: missing
-          ? 'No wallet app on this phone yet. Install one, create your wallet, then connect.'
-          : 'The wallet did not connect. Open your wallet app and try again.',
-        tone: 'error',
+      const { kind, message } = describeError(error, 'The wallet did not connect. Open your wallet app and try again.')
+      const kept = wallet.account ? ' The wallet you had stays connected.' : ''
+      setConnectNote({
+        text: kind === 'cancelled' || kind === 'declined' ? `Nothing changed.${kept}` : message,
+        tone: kind === 'cancelled' || kind === 'declined' ? 'info' : 'error',
       })
     }
   }
@@ -149,6 +161,7 @@ export function ProfilesScreen() {
         <Button onPress={() => void connectAnother()} size="lg">
           {wallet.account ? 'Connect a different wallet' : 'Connect wallet'}
         </Button>
+        {connectNote ? <Note text={connectNote.text} tone={connectNote.tone} /> : null}
       </View>
 
       <View className="gap-3">
@@ -286,8 +299,9 @@ function parseRecipient(input: string): string | null {
 
 const TOKEN_PROGRAMS = ['TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA', 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb']
 
-// SOL sent to a token mint or a token account is lost. Returns why the address cannot receive SOL, if it cannot.
-async function recipientProblem(address: string, url: string): Promise<string | null> {
+// SOL sent to a token mint or a token account is lost, and a brand new address must receive at least the rent
+// minimum. Returns why the address cannot receive this amount, if it cannot.
+async function recipientProblem(address: string, url: string, sol: number): Promise<string | null> {
   try {
     const info = await solanaRpc<{ value: { owner: string; data: { parsed?: { type?: string } } } | null }>(
       'getAccountInfo',
@@ -300,8 +314,30 @@ async function recipientProblem(address: string, url: string): Promise<string | 
         ? 'This is a token address, not a wallet. SOL sent to it is lost.'
         : 'This is a token account, not a wallet. Send to the wallet address instead.'
     }
+    if (!info.value && sol < RENT_MINIMUM_SOL) {
+      return `This address has never been used. Solana needs at least ${RENT_MINIMUM_SOL} SOL to open it, so send that much or more.`
+    }
   } catch {
     // The network check is a safety net; the wallet still shows the transfer before it is signed.
+  }
+  return null
+}
+
+const fmtSol = (n: number) => n.toLocaleString('en-US', { maximumFractionDigits: 6 })
+
+// The sender must cover the amount and the fee, and either keep the rent minimum or empty the wallet completely.
+async function balanceProblem(owner: string, url: string, sol: number): Promise<string | null> {
+  const balance = await getSolBalance(owner, url).catch(() => null)
+  if (balance === null) return null
+  const most = Math.max(0, balance - BASE_FEE_SOL)
+  if (sol > most + 1e-9) {
+    return balance <= BASE_FEE_SOL
+      ? `This wallet holds ${fmtSol(balance)} SOL, not enough to send anything.`
+      : `This wallet holds ${fmtSol(balance)} SOL. After the network fee you can send up to ${fmtSol(most)} SOL.`
+  }
+  const left = balance - sol - BASE_FEE_SOL
+  if (left > 1e-9 && left < RENT_MINIMUM_SOL) {
+    return `Solana does not let a wallet keep less than ${RENT_MINIMUM_SOL} SOL. Send ${fmtSol(most)} SOL to empty it, or at most ${fmtSol(Math.max(0, balance - BASE_FEE_SOL - RENT_MINIMUM_SOL))} SOL to keep it open.`
   }
   return null
 }
@@ -322,7 +358,16 @@ function confirmSend(sol: number, recipient: string, network: string): Promise<b
 
 export function SendScreen() {
   const wallet = useMobileWallet()
+  const signer = useSigningWallet(wallet)
   const { cluster } = useAppCluster()
+  const balance = useQuery({
+    enabled: Boolean(signer.address),
+    queryFn: () => getSolBalance(signer.address!, cluster.url),
+    queryKey: ['send-balance', signer.address, cluster.url],
+    staleTime: 15_000,
+  })
+  // Everything except the fee, which empties the wallet (allowed; keeping a balance below the rent minimum is not).
+  const max = balance.data !== undefined ? Math.max(0, balance.data - BASE_FEE_SOL) : null
   const { mutedColor, tintColor } = useTheme()
   const [to, setTo] = useState('')
   const [amount, setAmount] = useState('')
@@ -334,8 +379,12 @@ export function SendScreen() {
     const sol = Number(amount.replace(',', '.'))
     if (!recipient) return setNote({ text: 'Enter a wallet address only: 32 to 44 letters and numbers.', tone: 'error' })
     if (!Number.isFinite(sol) || sol <= 0) return setNote({ text: 'Enter an amount of SOL above zero.', tone: 'error' })
+    if (signer.address === recipient) return setNote({ text: 'This is the wallet you are sending from.', tone: 'error' })
     setBusy(true)
-    const problem = await recipientProblem(recipient, cluster.url)
+    setNote({ text: 'Checking the address and your balance...', tone: 'info' })
+    const problem =
+      (await recipientProblem(recipient, cluster.url, sol)) ??
+      (signer.address ? await balanceProblem(signer.address, cluster.url, sol) : null)
     if (problem) {
       setBusy(false)
       return setNote({ text: problem, tone: 'error' })
@@ -344,35 +393,51 @@ export function SendScreen() {
       setBusy(false)
       return setNote(null)
     }
-    setNote({ text: 'Your wallet will ask you to approve the transfer.', tone: 'info' })
-    try {
-      const account = wallet.account ?? (await connectWallet(wallet.connect))
+    setNote({ text: 'Approve the transfer in your wallet app.', tone: 'info' })
+    const build = async (from: string) => {
       const blockhash = await getLatestBlockhash(cluster.url)
-      const source = createNoopSigner(toAddress(account.address))
-      const message = pipe(
-        createTransactionMessage({ version: 0 }),
-        (m) => setTransactionMessageFeePayer(source.address, m),
-        (m) => setTransactionMessageLifetimeUsingBlockhash(blockhash, m),
-        (m) =>
-          appendTransactionMessageInstruction(
-            getTransferSolInstruction({
-              amount: BigInt(Math.round(sol * 1e9)),
-              destination: toAddress(recipient),
-              source,
-            }),
-            m,
-          ),
+      const source = createNoopSigner(toAddress(from))
+      return compileTransaction(
+        pipe(
+          createTransactionMessage({ version: 0 }),
+          (m) => setTransactionMessageFeePayer(source.address, m),
+          (m) => setTransactionMessageLifetimeUsingBlockhash(blockhash, m),
+          (m) =>
+            appendTransactionMessageInstruction(
+              getTransferSolInstruction({
+                amount: BigInt(Math.round(sol * 1e9)),
+                destination: toAddress(recipient),
+                source,
+              }),
+              m,
+            ),
+        ),
       )
-      const signed = await wallet.signTransactions(compileTransaction(message))
+    }
+    try {
+      let signed
+      if (signer.address) {
+        ;[signed] = await signWithWallet(wallet, [await build(signer.address)], signer.address)
+      } else {
+        // First connection: connect, check the balance and sign in one visit to the wallet app.
+        ;[signed] = await withWallet(wallet, async (session, account) => {
+          const short = await balanceProblem(account.address, cluster.url, sol)
+          if (short) throw new PlainError(short)
+          return session.signTransactions({ transactions: [await build(account.address)] })
+        })
+      }
       const signature = await sendSignedTransaction(signed, cluster.url)
       logEvent('transfer', `Sent ${sol} SOL`, `to ${shortAddress(recipient)} on ${cluster.label ?? cluster.id}`)
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined)
       setNote({ signature, text: `Sent ${sol} SOL. It confirms in a few seconds.`, tone: 'ok' })
     } catch (error) {
-      helpIfNoWallet(error)
-      const text = error instanceof Error ? error.message : 'The transfer did not go through.'
-      logEvent('error', 'Transfer failed', text)
-      setNote({ text, tone: 'error' })
+      const { kind, message } = describeError(error, 'The transfer did not go through. Nothing left your wallet.')
+      if (kind === 'cancelled' || kind === 'declined') {
+        setNote({ text: message, tone: 'info' })
+      } else {
+        logEvent('error', 'Transfer failed', errorForLog(error, message))
+        setNote({ text: message, tone: 'error' })
+      }
     } finally {
       setBusy(false)
     }
@@ -389,6 +454,32 @@ export function SendScreen() {
       <Text className="text-sm leading-5 text-muted">
         Sends SOL on {cluster.label ?? cluster.id}. Change the network in Settings. Transfers cannot be undone.
       </Text>
+      {signer.address ? (
+        <View className="gap-1 rounded-2xl bg-surface px-4 py-3">
+          <Text className="text-xs text-muted">From</Text>
+          <Text className="text-base font-medium text-foreground" numberOfLines={1}>
+            {signer.label ?? 'Your wallet'}{' '}
+            <Text className="text-sm font-normal text-muted" style={MONO}>
+              {shortAddress(signer.address)}
+            </Text>
+          </Text>
+          <Text className="text-sm text-muted">
+            {balance.isPending
+              ? 'Balance...'
+              : balance.data !== undefined
+                ? `Balance ${fmtSol(balance.data)} SOL`
+                : 'Balance not available right now'}
+          </Text>
+          {signer.differs && signer.shown ? (
+            <Text className="text-xs leading-5 text-muted">
+              Your wallet app signs with this wallet, not {signer.shown.label} ({shortAddress(signer.shown.address)})
+              shown on the Wallet tab.
+            </Text>
+          ) : null}
+        </View>
+      ) : (
+        <Text className="text-sm leading-5 text-muted">Your wallet app opens to connect when you send.</Text>
+      )}
       <Text className="text-sm font-medium text-foreground">To</Text>
       <View className="flex-row gap-2">
         <TextInput
@@ -412,7 +503,19 @@ export function SendScreen() {
           <Ionicons color={mutedColor} name="clipboard-outline" size={20} />
         </Pressable>
       </View>
-      <Text className="text-sm font-medium text-foreground">Amount (SOL)</Text>
+      <View className="flex-row items-center justify-between">
+        <Text className="text-sm font-medium text-foreground">Amount (SOL)</Text>
+        {max !== null && max > 0 ? (
+          <Pressable
+            accessibilityLabel={`Send the whole balance, ${fmtSol(max)} SOL`}
+            accessibilityRole="button"
+            className="min-h-10 justify-center px-1"
+            onPress={() => setAmount(String(Number(max.toFixed(9))))}
+          >
+            <Text className="text-sm text-brand">Max</Text>
+          </Pressable>
+        ) : null}
+      </View>
       <TextInput
         accessibilityLabel="Amount in SOL"
         className="min-h-14 rounded-2xl bg-surface px-4 text-[23px] text-foreground"

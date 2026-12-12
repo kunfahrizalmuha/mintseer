@@ -22,10 +22,40 @@ const PROXIED: SolanaNetwork[] = ['mainnet', 'devnet']
 const directDownUntil: Partial<Record<SolanaNetwork, number>> = {}
 
 export class RpcError extends Error {
-  constructor(message: string) {
+  // The network's own words, kept for the activity log and for callers that branch on them.
+  readonly detail: string
+  constructor(message: string, detail = message) {
     super(message)
     this.name = 'RpcError'
+    this.detail = detail
   }
+}
+
+// Turns the Solana network's error text ("Transaction simulation failed: ... custom program error: 0x1771") into
+// a sentence that says what happened and what to do. Checked from the most specific to the most general.
+export function plainChainError(raw: string): string {
+  const m = raw ?? ''
+  if (/insufficient funds for rent|InsufficientFundsForRent/i.test(m)) {
+    return 'This would leave the wallet below the small SOL reserve Solana requires (about 0.001 SOL). Use a little less.'
+  }
+  if (/insufficient lamports|insufficient funds|debit an account|no record of a prior credit|custom program error: 0x1\b/i.test(m)) {
+    return 'Not enough SOL in this wallet to cover the amount and the network fee.'
+  }
+  if (/0x1771|slippage/i.test(m)) return 'The price moved more than your slippage limit. Get a new quote and try again.'
+  if (/blockhash not found|block height exceeded|blockhash.*expired/i.test(m)) {
+    return 'The request expired before it reached the network. Try again.'
+  }
+  if (/already been processed|AlreadyProcessed/i.test(m)) {
+    return 'This transaction was already sent. Check the wallet history before trying again.'
+  }
+  if (/signature verification|invalid signature|missing signature/i.test(m)) {
+    return 'The wallet signature did not match, so nothing was sent. Try again.'
+  }
+  if (/too many requests|rate limit|429/i.test(m)) return 'The Solana network is busy. Wait a few seconds, then try again.'
+  if (/simulation failed/i.test(m)) {
+    return 'The network test-ran this transaction and refused it, so nothing was sent. The wallet may not hold enough SOL for the amount plus fees, or the price moved. Try a smaller amount.'
+  }
+  return 'The Solana network refused the request. Try again in a moment.'
 }
 
 // Maps an RPC address to one of the public networks, so the fallback knows which network to ask the proxy for.
@@ -51,6 +81,8 @@ async function postJson(url: string, payload: unknown, timeoutMs: number, outer?
     if (response.status === 403 || response.status === 429 || response.status >= 500) {
       throw new Error(`rpc host answered ${response.status}`)
     }
+    // Some mobile networks answer for a host they block with their own web page; that is not an RPC answer.
+    if (!(response.headers.get('content-type') ?? '').includes('json')) throw new Error('rpc host answered with a page')
     return await response.json()
   } finally {
     clearTimeout(timer)
@@ -66,7 +98,11 @@ async function viaProxy(network: SolanaNetwork, payload: unknown, outer?: AbortS
     outer,
   )
   if (!response.ok && response.status !== 400) throw new RpcError('The Solana network is not answering. Try again.')
-  return response.json()
+  try {
+    return await response.json()
+  } catch {
+    throw new RpcError('The Solana network sent an answer Mintseer could not read. Try again.')
+  }
 }
 
 // Sends one JSON-RPC payload and returns the raw JSON-RPC response object.
@@ -111,13 +147,24 @@ export async function solanaRpc<T>(
     if (error instanceof RpcError) throw error
     throw new RpcError('Could not reach the Solana network. Check your connection and try again.')
   }
-  if (body.error) throw new RpcError(body.error.message ?? 'The Solana network rejected the request.')
+  if (body.error) {
+    const raw = body.error.message ?? ''
+    throw new RpcError(plainChainError(raw), raw)
+  }
   return body.result as T
 }
 
 // A Solana Kit transport with the same fallback, for code that uses Kit's typed RPC (Seeker name and token lookups).
+// Failures to reach the network become one plain RpcError; answers with an `error` field pass through to Kit.
 function failoverTransport(network: SolanaNetwork): RpcTransport {
-  return (async ({ payload, signal }) => solanaRpcRaw(payload, { network, signal })) as RpcTransport
+  return (async ({ payload, signal }) => {
+    try {
+      return await solanaRpcRaw(payload, { network, signal })
+    } catch (error) {
+      if (signal?.aborted || error instanceof RpcError) throw error
+      throw new RpcError('Could not reach the Solana network. Check your connection and try again.')
+    }
+  }) as RpcTransport
 }
 
 export const mainnetKitRpc = createSolanaRpcFromTransport(failoverTransport('mainnet'))

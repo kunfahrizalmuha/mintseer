@@ -1,18 +1,19 @@
 import { useQuery } from '@tanstack/react-query'
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
-import { connectWallet, helpIfNoWallet } from '@/features/wallet-help/wallet-help'
 import * as Haptics from 'expo-haptics'
 import { Button } from 'heroui-native/button'
 import { Skeleton } from 'heroui-native/skeleton'
-import { useEffect, useState } from 'react'
+import { type ComponentRef, useEffect, useRef, useState } from 'react'
 import { Pressable, ScrollView, View } from 'react-native'
 import { apiGet } from '@/features/api/api-client'
 import type { CgDocument, CgTokenAttributes } from '@/features/scan/data-access/coingecko-types'
 import { WSOL_MINT } from '@/features/scan/data-access/fetch-token-facts'
-import { formatPercent, formatPrice, toNumber } from '@/features/scan/util/format'
+import { formatPercent, formatPrice, shortAddress, toNumber } from '@/features/scan/util/format'
 import { openLink, ScanUiDivider, ScanUiSection, ScanUiStatRow } from '@/features/scan/ui/scan-ui-section'
 import { MONO, NUMERIC } from '@/features/scan/ui/scan-ui-tokens'
-import { logEvent, upsertProfile } from '@/features/settings/data-access/app-store'
+import { logEvent } from '@/features/settings/data-access/app-store'
+import { describeError, errorForLog, friendlyError, PlainError } from '@/features/shell/data-access/friendly-error'
+import { signWithWallet, useSigningWallet, withWallet } from '@/features/wallet/data-access/wallet-session'
 import { useTheme } from '@/features/shell/data-access/use-theme'
 import { TokenLogo } from '@/features/shell/ui/token-logo'
 
@@ -23,6 +24,7 @@ import {
   getSolBalance,
   getTokenBalance,
   sendSignedTransaction,
+  swapProblem,
   toBaseUnits,
 } from './data-access/swap'
 import { Text, TextInput } from '@/features/shell/ui/text'
@@ -54,7 +56,9 @@ function useDebounced<T>(value: T, ms: number) {
 
 export function TradeFeature({ initialSide = 'buy', mint }: { mint: string; initialSide?: Side }) {
   const wallet = useMobileWallet()
-  const { account } = wallet
+  // The wallet that signs: the one on the Wallet tab when the wallet app approved it, else the connected account.
+  const signer = useSigningWallet(wallet)
+  const account = signer.address ? { address: signer.address } : null
   const { mutedColor, tintColor } = useTheme()
   const token = useToken(mint)
   const [side, setSide] = useState<Side>(initialSide)
@@ -62,6 +66,11 @@ export function TradeFeature({ initialSide = 'buy', mint }: { mint: string; init
   const [status, setStatus] = useState<{ tone: 'error' | 'ok' | 'info'; text: string; signature?: string } | null>(null)
   const [busy, setBusy] = useState(false)
   const debounced = useDebounced(amount, 450)
+  // The result of a swap shows under the button; the screen scrolls to it so it is never missed.
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null)
+  useEffect(() => {
+    if (status) setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 60)
+  }, [status])
 
   const t = token.data
   const inMint = side === 'buy' ? WSOL_MINT : mint
@@ -92,20 +101,37 @@ export function TradeFeature({ initialSide = 'buy', mint }: { mint: string; init
   const route = q?.routePlan
     ?.map((r) => r.swapInfo?.label)
     .filter(Boolean)
-    .join(' → ')
+    .join(', ')
   const inSymbol = side === 'buy' ? 'SOL' : (t?.symbol ?? '')
   const outSymbol = side === 'buy' ? (t?.symbol ?? '') : 'SOL'
 
   const swap = async () => {
-    if (!q) return
+    if (!q || !t) return
+    const paying = Number(amount.replace(',', '.'))
+    if (!Number.isFinite(paying) || paying <= 0) return setStatus({ text: 'Enter an amount above zero.', tone: 'error' })
     setBusy(true)
-    setStatus({ text: 'Building the swap. Your wallet will ask you to approve it.', tone: 'info' })
+    setStatus({ text: 'Checking your balance...', tone: 'info' })
+    // Stops a swap that cannot work before the wallet opens, with the reason in plain words.
+    const check = async (owner: string) => {
+      const problem = await swapProblem({ amount: paying, mint, owner, side, symbol: t.symbol })
+      if (problem) throw new PlainError(problem)
+      setStatus({ text: 'Building the swap. Approve it in your wallet app.', tone: 'info' })
+    }
     try {
-      let current = wallet.account
-      if (!current) current = await connectWallet(wallet.connect)
-      upsertProfile({ address: current.address, kind: 'connected', label: current.label ?? 'Mobile wallet' }, false)
-      const unsigned = await buildSwapTransaction(q, current.address)
-      const signed = await wallet.signTransactions(unsigned)
+      let signed
+      if (signer.address) {
+        // Known wallet: everything is checked and built first, so the wallet app only opens to sign.
+        await check(signer.address)
+        const unsigned = await buildSwapTransaction(q, signer.address)
+        ;[signed] = await signWithWallet(wallet, [unsigned], signer.address)
+      } else {
+        // First connection: connect, check, build and sign in one visit to the wallet app.
+        setStatus({ text: 'Connect your wallet app. It then asks you to approve the swap.', tone: 'info' })
+        ;[signed] = await withWallet(wallet, async (session, connected) => {
+          await check(connected.address)
+          return session.signTransactions({ transactions: [await buildSwapTransaction(q, connected.address)] })
+        })
+      }
       setStatus({ text: 'Signed. Sending to Solana...', tone: 'info' })
       const signature = await sendSignedTransaction(signed)
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined)
@@ -117,11 +143,14 @@ export function TradeFeature({ initialSide = 'buy', mint }: { mint: string; init
       setStatus({ signature, text: 'Swap sent. It confirms in a few seconds.', tone: 'ok' })
       void balance.refetch()
     } catch (error) {
-      helpIfNoWallet(error)
-      const text = error instanceof Error ? error.message : 'The swap did not go through.'
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => undefined)
-      logEvent('error', `Swap failed for ${t?.symbol ?? 'token'}`, text)
-      setStatus({ text, tone: 'error' })
+      const { kind, message } = describeError(error, 'The swap did not go through. Nothing left your wallet.')
+      if (kind === 'cancelled' || kind === 'declined') {
+        setStatus({ text: message, tone: 'info' })
+      } else {
+        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => undefined)
+        logEvent('error', `Swap failed for ${t.symbol}`, errorForLog(error, message))
+        setStatus({ text: message, tone: 'error' })
+      }
     } finally {
       setBusy(false)
     }
@@ -147,6 +176,7 @@ export function TradeFeature({ initialSide = 'buy', mint }: { mint: string; init
 
   return (
     <ScrollView
+      ref={scroll}
       className="flex-1 bg-background"
       contentContainerClassName="gap-6 px-4 pt-4 pb-10"
       keyboardShouldPersistTaps="handled"
@@ -241,6 +271,15 @@ export function TradeFeature({ initialSide = 'buy', mint }: { mint: string; init
         ) : null}
       </View>
 
+      {account ? (
+        <Text className="-mt-2 text-xs leading-5 text-muted">
+          From {signer.label ?? 'your wallet'} ({shortAddress(account.address)})
+          {signer.differs && signer.shown
+            ? `. Your wallet app signs with this one, not ${signer.shown.label} (${shortAddress(signer.shown.address)}) shown on the Wallet tab.`
+            : ''}
+        </Text>
+      ) : null}
+
       <ScanUiSection title="You get">
         {quote.isFetching && !q ? (
           <View className="gap-3 p-4">
@@ -248,7 +287,9 @@ export function TradeFeature({ initialSide = 'buy', mint }: { mint: string; init
             <Skeleton className="h-4 w-full rounded-md" />
           </View>
         ) : quote.isError ? (
-          <Text className="p-4 text-sm text-fail">{(quote.error as Error).message}</Text>
+          <Text className="p-4 text-sm text-fail">
+            {friendlyError(quote.error, 'No price for this swap right now. Try again in a moment.')}
+          </Text>
         ) : q && outAmount !== null ? (
           <>
             <View className="gap-1 px-4 pt-4 pb-2">

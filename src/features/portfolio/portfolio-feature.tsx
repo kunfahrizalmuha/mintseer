@@ -2,12 +2,13 @@ import Ionicons from '@expo/vector-icons/Ionicons'
 import { type Address } from '@solana/kit'
 import { useQuery } from '@tanstack/react-query'
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
-import { connectWallet, helpIfNoWallet } from '@/features/wallet-help/wallet-help'
+import { describeError } from '@/features/shell/data-access/friendly-error'
+import { connectOnce } from '@/features/wallet/data-access/wallet-session'
 import { openXrayChooser } from '@/features/xray/xray-chooser'
 import { type Href, useRouter } from 'expo-router'
 import { Skeleton } from 'heroui-native/skeleton'
 import { Fragment, useEffect, useState } from 'react'
-import { Pressable, RefreshControl, ScrollView, View } from 'react-native'
+import { Alert, Pressable, RefreshControl, ScrollView, View } from 'react-native'
 import { apiGet } from '@/features/api/api-client'
 import type { CgList, CgTokenAttributes } from '@/features/scan/data-access/coingecko-types'
 import { WSOL_MINT } from '@/features/scan/data-access/fetch-token-facts'
@@ -16,13 +17,11 @@ import {
   formatPrice,
   formatSignedPercent,
   formatUsd,
-  shortAddress,
   toNumber,
 } from '@/features/scan/util/format'
 import { openLink, ScanUiAddress, ScanUiDivider } from '@/features/scan/ui/scan-ui-section'
 import { NUMERIC } from '@/features/scan/ui/scan-ui-tokens'
 import {
-  logEvent,
   updateSettings,
   upsertProfile,
   useProfiles,
@@ -189,11 +188,15 @@ export function PortfolioFeature() {
         </View>
         <PillButton
           onPress={async () => {
-            const connected = await connectWallet(wallet.connect).catch((error) => {
-              helpIfNoWallet(error)
-              return null
-            })
-            if (connected) logEvent('wallet', 'Wallet connected', shortAddress(connected.address))
+            try {
+              await connectOnce(wallet)
+            } catch (error) {
+              const { kind, message } = describeError(error, 'The wallet did not connect. Open your wallet app and try again.')
+              // Closing the wallet is a choice, and a missing wallet app already opened the install guide.
+              if (kind !== 'cancelled' && kind !== 'declined' && kind !== 'no-wallet') {
+                Alert.alert('Could not connect', message)
+              }
+            }
           }}
           icon="wallet"
           label="Connect wallet"

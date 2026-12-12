@@ -10,6 +10,7 @@ import { AppClusterSwitcher } from '@/features/core/ui/app-cluster-switcher'
 import { useTheme } from '@/features/shell/data-access/use-theme'
 import { ShellUiPage } from '@/features/shell/ui/shell-ui-page'
 import { Text } from '@/features/shell/ui/text'
+import { friendlyError } from '@/features/shell/data-access/friendly-error'
 
 export function SettingsFeatureCluster() {
   const { cluster, clusters, resetClusters, updateClusterUrl } = useAppCluster()
@@ -76,7 +77,7 @@ export function SettingsFeatureCluster() {
                   })
                   setStatus(`${selectedCluster.label} URL updated.`)
                 } catch (error) {
-                  setStatus(error instanceof Error ? error.message : 'Unable to update cluster URL.')
+                  setStatus(friendlyError(error, 'Could not use this network address. Check it and try again.'))
                 }
               }}
             >

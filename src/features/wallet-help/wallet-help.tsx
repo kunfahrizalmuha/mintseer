@@ -52,20 +52,6 @@ export function isNoWalletError(error: unknown): boolean {
   )
 }
 
-// Wraps a wallet connect call: with no wallet app on the phone, the help sheet opens and the caller gets a plain
-// error to show.
-export async function connectWallet<T>(connect: () => Promise<T>, onRetry?: () => void): Promise<T> {
-  try {
-    return await connect()
-  } catch (error) {
-    if (isNoWalletError(error)) {
-      showWalletHelp(onRetry)
-      throw new Error('No wallet app on this phone yet. Install one, create your wallet, then connect.')
-    }
-    throw error
-  }
-}
-
 // For catch blocks around signing and disconnecting: opens the help sheet when the cause is a missing wallet app.
 export function helpIfNoWallet(error: unknown): boolean {
   if (!isNoWalletError(error)) return false

@@ -13,7 +13,9 @@ import {
   verifySignature,
 } from '@solana/kit'
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
-import { connectWallet, helpIfNoWallet } from '@/features/wallet-help/wallet-help'
+import { helpIfNoWallet } from '@/features/wallet-help/wallet-help'
+import { describeError } from '@/features/shell/data-access/friendly-error'
+import { connectOnce, signMessagesWithWallet, signWithWallet } from '@/features/wallet/data-access/wallet-session'
 import { type RefObject, useRef } from 'react'
 import { Alert } from 'react-native'
 import type WebView from 'react-native-webview'
@@ -83,16 +85,17 @@ function ask(title: string, body: string, confirm: string, danger = false): Prom
   })
 }
 
+// Sites get the standard wallet codes (4001 means the person said no) and a plain sentence.
 function walletError(error: unknown): BridgeError {
   if (error instanceof BridgeError) return error
-  const message = error instanceof Error ? error.message : String(error)
-  if (/no wallet app|not.?found|no installed wallet/i.test(message)) {
+  const { kind, message } = describeError(error, 'The wallet request failed.')
+  if (kind === 'no-wallet') {
     // The help sheet (how to get a wallet) is already open, or opens now for signing requests.
     helpIfNoWallet(error)
     return new BridgeError('No wallet app is installed.', INTERNAL)
   }
-  if (/declin|reject|cancel|denied|closed|abort/i.test(message)) return new BridgeError('The request was rejected.')
-  return new BridgeError(message.length > 200 ? `${message.slice(0, 200)}...` : message, INTERNAL)
+  if (kind === 'cancelled' || kind === 'declined') return new BridgeError('The request was rejected.')
+  return new BridgeError(message, INTERNAL)
 }
 
 function accountOut(account: { address: Address; label?: string }) {
@@ -165,7 +168,7 @@ export function useBrowserWallet(webRef: RefObject<WebView | null>, token: strin
           )
       if (!go) throw new BridgeError('The user did not connect.')
     }
-    const account = current ?? (await connectWallet(wallet.connect))
+    const account = current ?? (await connectOnce(wallet))
     upsertProfile({ address: account.address, kind: 'connected', label: account.label ?? 'Mobile wallet' }, false)
     recordConnectedApp(origin, title || host, account.address)
     logEvent('browser', 'Connected wallet to site', host)
@@ -191,14 +194,17 @@ export function useBrowserWallet(webRef: RefObject<WebView | null>, token: strin
     }
     await guardSigning(pageUrl)
 
+    // The site was given one account when it connected; only that account may sign for it.
+    const owner =
+      connectedAppsStore.get().find((a) => a.origin === originOf(pageUrl))?.wallet ?? wallet.account.address
     if (method === 'signTransaction') {
-      const signed = await wallet.signTransactions(decodeTransactions(params.transactions))
+      const signed = await signWithWallet(wallet, decodeTransactions(params.transactions), owner)
       logEvent('browser', 'Signed a transaction for site', hostOf(pageUrl))
       return { transactions: signed.map((tx) => toBase64(getTransactionEncoder().encode(tx))) }
     }
 
     if (method === 'signAndSendTransaction') {
-      const signed = await wallet.signTransactions(decodeTransactions(params.transactions))
+      const signed = await signWithWallet(wallet, decodeTransactions(params.transactions), owner)
       const network = networkOf(params.chain)
       const o = params.options ?? {}
       const signatures: string[] = []
@@ -228,9 +234,8 @@ export function useBrowserWallet(webRef: RefObject<WebView | null>, token: strin
       const messages = params.messages ?? []
       if (!messages.length || messages.length > MAX_ITEMS) throw new BridgeError('No message to sign.', INTERNAL)
       const payloads = messages.map((m) => new Uint8Array(fromBase64(m)))
-      const signed = await wallet.signMessages(payloads)
-      const owner = wallet.account.address
-      const signatures = await Promise.all(signed.map((bytes, i) => signatureOf(bytes, payloads[i], owner)))
+      const { account, signed } = await signMessagesWithWallet(wallet, payloads, owner)
+      const signatures = await Promise.all(signed.map((bytes, i) => signatureOf(bytes, payloads[i], account.address)))
       logEvent('browser', 'Signed a message for site', hostOf(pageUrl))
       return { signatures: signatures.map(toBase64) }
     }

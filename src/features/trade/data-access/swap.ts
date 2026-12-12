@@ -93,24 +93,55 @@ export async function buildSwapTransaction(quote: JupQuote, userPublicKey: strin
   return tx
 }
 
-// Direct to the RPC host when the phone can reach it, through the Mintseer proxy when it cannot.
-async function rpc<T>(method: string, params: unknown[], url = MAINNET_RPC): Promise<T> {
-  try {
-    return await solanaRpc<T>(method, params, { url })
-  } catch (error) {
-    throw new Error(plainRpcError(error instanceof Error ? error.message : 'The network rejected the transaction.'))
-  }
+// Direct to the RPC host when the phone can reach it, through the Mintseer proxy when it cannot. Errors arrive as
+// plain sentences (see plainChainError).
+function rpc<T>(method: string, params: unknown[], url = MAINNET_RPC): Promise<T> {
+  return solanaRpc<T>(method, params, { url })
 }
 
-function plainRpcError(message: string): string {
-  if (/insufficient|0x1\b|debit an account/i.test(message))
-    return 'Not enough SOL in this wallet to pay for the swap and its fee.'
-  if (/blockhash/i.test(message)) return 'The quote expired. Get a new quote and sign again.'
-  if (/simulation failed/i.test(message)) {
-    return 'The network test-ran the swap and rejected it. This usually means the wallet does not hold enough SOL on mainnet for the amount plus fees.'
+// SOL a swap needs on top of the amount: the network fee, a priority fee, and rent for token accounts the swap
+// opens (part of it comes back). Jupiter swaps rarely use more than this.
+export const SWAP_SOL_RESERVE = 0.006
+// The smallest balance a Solana wallet may keep once it holds anything (rent for a plain account).
+export const RENT_MINIMUM_SOL = 0.00089088
+// The base fee for one signature.
+export const BASE_FEE_SOL = 0.000005
+
+const sol = (n: number) => n.toLocaleString('en-US', { maximumFractionDigits: 6 })
+
+// Checked before the wallet opens, so a swap that cannot work fails here with a clear reason instead of after
+// signing. Returns the reason, or null when the wallet can afford it. A failed balance lookup does not block.
+export async function swapProblem(input: {
+  owner: string
+  side: 'buy' | 'sell'
+  amount: number
+  mint: string
+  symbol: string
+}): Promise<string | null> {
+  const [solBalance, tokenBalance] = await Promise.all([
+    getSolBalance(input.owner).catch(() => null),
+    input.side === 'sell' ? getTokenBalance(input.owner, input.mint).catch(() => null) : Promise.resolve(null),
+  ])
+  if (input.side === 'buy') {
+    if (solBalance === null) return null
+    const needed = input.amount + SWAP_SOL_RESERVE
+    if (solBalance < needed) {
+      const most = Math.max(0, solBalance - SWAP_SOL_RESERVE)
+      return solBalance < SWAP_SOL_RESERVE
+        ? `This wallet holds ${sol(solBalance)} SOL. Add SOL to it first: a swap needs the amount plus about ${SWAP_SOL_RESERVE} SOL for fees.`
+        : `This wallet holds ${sol(solBalance)} SOL. With about ${SWAP_SOL_RESERVE} SOL kept for fees, you can buy with up to ${sol(most)} SOL.`
+    }
+    return null
   }
-  if (/slippage|0x1771/i.test(message)) return 'The price moved more than your slippage limit. Try again.'
-  return message.length > 160 ? `${message.slice(0, 160)}...` : message
+  if (tokenBalance !== null && tokenBalance < input.amount) {
+    return tokenBalance > 0
+      ? `This wallet holds ${sol(tokenBalance)} ${input.symbol}. Enter that amount or less.`
+      : `This wallet holds no ${input.symbol} to sell.`
+  }
+  if (solBalance !== null && solBalance < 0.003) {
+    return `Selling needs about 0.003 SOL in the wallet for network fees. This wallet holds ${sol(solBalance)} SOL.`
+  }
+  return null
 }
 
 // The wallet signs through Mobile Wallet Adapter; Mintseer submits the signed bytes to the given cluster.
