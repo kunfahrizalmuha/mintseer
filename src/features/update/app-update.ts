@@ -23,10 +23,12 @@ export const CURRENT_VERSION_CODE = Number(Constants.expoConfig?.android?.versio
 // anywhere else, so a tampered server cannot hand out a fake APK.
 export const RELEASES_URL = 'https://github.com/kunfahrizalmuha/mintseer/releases'
 
+// Only these shapes pass: /releases, /releases/latest, /releases/tag/<tag>, /releases/latest/download/<file> and
+// /releases/download/<tag>/<file>. Dot segments are refused, so a path cannot climb out to another repository.
+const RELEASE_PATH = /^https:\/\/github\.com\/kunfahrizalmuha\/mintseer\/releases(\/latest|\/tag\/[\w.-]+|\/latest\/download\/[\w.-]+|\/download\/[\w.-]+\/[\w.-]+)?\/?$/
+
 function safeReleaseUrl(url: unknown): string {
-  return typeof url === 'string' && /^https:\/\/github\.com\/kunfahrizalmuha\/mintseer\/releases(\/[\w./-]*)?$/.test(url)
-    ? url
-    : `${RELEASES_URL}/latest`
+  return typeof url === 'string' && !url.includes('..') && RELEASE_PATH.test(url) ? url : `${RELEASES_URL}/latest`
 }
 
 export async function fetchLatestRelease(): Promise<AppRelease | null> {

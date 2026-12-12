@@ -38,23 +38,29 @@ import { setSeekerVerified } from '@/features/watch/data-access/watchlist-store'
 import { ActionButton as PillButton } from '@/features/shell/ui/action-button'
 import { Text } from '@/features/shell/ui/text'
 
-// Seeker identity for the shown wallet: its .skr name and whether it holds a Seeker Genesis Token.
-function SeekerBadges({ address }: { address: string }) {
+// Seeker identity for the shown wallet: its .skr name and whether it holds a Seeker Genesis Token. Only a wallet the
+// person controls (approved in their wallet app) counts as "Seeker verified" and unlocks the larger watchlist; a
+// watch-only address anyone can paste just shows that it holds the token.
+function SeekerBadges({ address, owned }: { address: string; owned: boolean }) {
   const domain = useGetPrimarySkrDomain(address as Address)
   const genesis = useHasSeekerGenesisToken(address as Address)
   useEffect(() => {
-    if (genesis.data !== undefined) setSeekerVerified(Boolean(genesis.data))
-  }, [genesis.data])
+    if (owned && genesis.data !== undefined) setSeekerVerified(Boolean(genesis.data))
+  }, [genesis.data, owned])
   const name =
     typeof domain.data === 'string' ? domain.data : (domain.data as { domain?: string } | null | undefined)?.domain
   if (!name && !genesis.data) return null
   return (
     <View className="flex-row flex-wrap items-center justify-center gap-2">
       {name ? <Text className="text-sm font-semibold text-brand">{name}</Text> : null}
-      {genesis.data ? (
+      {genesis.data && owned ? (
         <View className="flex-row items-center gap-1 rounded-full bg-emerald-500/15 px-3 py-1">
           <Ionicons color="#059669" name="shield-checkmark" size={14} />
           <Text className="text-xs font-semibold text-pass">Seeker verified</Text>
+        </View>
+      ) : genesis.data ? (
+        <View className="rounded-full bg-surface px-3 py-1">
+          <Text className="text-xs font-medium text-muted">Holds a Seeker Genesis Token</Text>
         </View>
       ) : null}
     </View>
@@ -293,7 +299,10 @@ export function PortfolioFeature() {
           </Text>
         )}
         <ScanUiAddress address={profile.address} align="center" label="Copy wallet address" />
-        <SeekerBadges address={profile.address} />
+        <SeekerBadges
+          address={profile.address}
+          owned={profile.kind === 'connected' && (wallet.accounts ?? []).some((a) => a.address === profile.address)}
+        />
       </View>
 
       <View className="flex-row">

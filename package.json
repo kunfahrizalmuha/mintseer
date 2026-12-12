@@ -15,8 +15,8 @@
     "start": "expo start",
     "web": "expo start --web"
   },
-  "displayName": "Mintseer example",
-  "description": "A Solana mobile app template with Expo, React Native, Solana Kit, Mobile Wallet Adapter actions, and Uniwind.",
+  "displayName": "Mintseer",
+  "description": "Mintseer: an Android app for the Solana Seeker that checks a token before you buy it, with CoinGecko data and Mobile Wallet Adapter signing.",
   "usecase": "Mobile",
   "keywords": [
     "expo",

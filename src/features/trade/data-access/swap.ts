@@ -61,8 +61,8 @@ const SWAP_PROGRAMS = new Set<string>([
 ])
 
 // Mintseer's own check before the wallet sees a swap built by the proxy: the user pays the fee and is the only
-// signer, and every instruction calls Jupiter or a standard Solana program. A tampered proxy cannot slip in a
-// transfer to someone else this way; the wallet's own preview is the second check.
+// signer, and every instruction calls Jupiter or a standard Solana program. This stops unknown programs, but the
+// System and Token programs it allows can also move funds, so the wallet's own preview stays the real safeguard.
 export function assertSwapTransaction(tx: Transaction, owner: string) {
   const message = getCompiledTransactionMessageDecoder().decode(tx.messageBytes) as unknown as {
     header?: { numSignerAccounts?: number }
