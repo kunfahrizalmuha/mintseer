@@ -1,5 +1,4 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
-import Constants from 'expo-constants'
 import * as LocalAuthentication from 'expo-local-authentication'
 import { type Href, useRouter } from 'expo-router'
 import { Skeleton } from 'heroui-native/skeleton'
@@ -18,7 +17,7 @@ import { openTour } from '@/features/tour/tour'
 import { requestAlertPermission, setDailyDigest } from '@/features/watch/data-access/alerts'
 import { ActionButton } from '@/features/shell/ui/action-button'
 import { TokenLogo } from '@/features/shell/ui/token-logo'
-import { isNewer, RELEASES_URL, useLatestRelease } from '@/features/update/app-update'
+import { CURRENT_VERSION, isNewer, RELEASES_URL, useLatestRelease } from '@/features/update/app-update'
 import { saveWatchlist } from '@/features/watch/data-access/watchlist-store'
 
 import {
@@ -131,7 +130,7 @@ export function SettingsHome() {
   const log = useActivityLog()
   const { items } = useProfiles()
   const { cluster } = useAppCluster()
-  const version = Constants.expoConfig?.version ?? '0.1.0'
+  const version = CURRENT_VERSION
 
   return (
     <ScrollView className="flex-1 bg-background" contentContainerClassName="gap-6 px-4 pt-4 pb-10">

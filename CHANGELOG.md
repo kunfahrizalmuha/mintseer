@@ -2,6 +2,10 @@
 
 Every Mintseer release, newest first (dates in UTC). The newest APK is always on the [latest release](https://github.com/kunfahrizalmuha/mintseer/releases/latest), and the code of each version stays under its git tag (for example `v1.3.2`).
 
+## 1.3.10 (2026-12-13)
+
+- **Update notice fixed.** 1.3.9 kept offering to update to itself: the app read its version from its bundled config, which still said the 1.3.8 version code. It now reads the installed version from Android, and the build takes its version from one place (`app.json`).
+
 ## 1.3.9 (2026-12-13)
 
 - **Fast wallet screens.** Wallet X-ray, the Wallet tab and its history open in one to three seconds instead of ten or more. Each Solana read goes to the host that serves it best, and the next host is asked after 1.5 seconds instead of waiting.

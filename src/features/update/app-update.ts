@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import * as Application from 'expo-application'
 import Constants from 'expo-constants'
 import { useSyncExternalStore } from 'react'
 import { createMMKV } from 'react-native-mmkv'
@@ -16,8 +17,12 @@ const NOTIFIED = 'notified-version-code'
 const LAST_CHECK = 'last-background-check'
 const BACKGROUND_EVERY_MS = 12 * 60 * 60 * 1000
 
-export const CURRENT_VERSION = Constants.expoConfig?.version ?? '0.0.0'
-export const CURRENT_VERSION_CODE = Number(Constants.expoConfig?.android?.versionCode ?? 0)
+// The version Android actually installed, read from the APK itself. The bundled app config is only a fallback: it
+// once said 13 inside the 1.3.9 APK (versionCode 14), so the app kept offering to update to itself.
+const installedCode = Number(Application.nativeBuildVersion)
+export const CURRENT_VERSION = Application.nativeApplicationVersion ?? Constants.expoConfig?.version ?? '0.0.0'
+export const CURRENT_VERSION_CODE =
+  Number.isFinite(installedCode) && installedCode > 0 ? installedCode : Number(Constants.expoConfig?.android?.versionCode ?? 0)
 
 // Updates only ever come from the project's own GitHub releases. Whatever the server says, the button cannot point
 // anywhere else, so a tampered server cannot hand out a fake APK.
@@ -38,8 +43,9 @@ export async function fetchLatestRelease(): Promise<AppRelease | null> {
   return { ...latest, notes, url: safeReleaseUrl(latest.url) }
 }
 
+// Newer by version code, and never the version name already installed.
 export function isNewer(release: AppRelease | null | undefined): release is AppRelease {
-  return Boolean(release && release.versionCode > CURRENT_VERSION_CODE)
+  return Boolean(release && release.versionCode > CURRENT_VERSION_CODE && release.version !== CURRENT_VERSION)
 }
 
 // ---------- Dismissing the card for one version ----------

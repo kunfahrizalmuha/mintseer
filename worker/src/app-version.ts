@@ -5,14 +5,13 @@ import { dataResponse } from './http'
 // constant and redeploy, or set the APP_LATEST_JSON variable on the host to the same shape (no code change).
 export const APP_LATEST = {
   notes: [
-    'Wallet X-ray, your wallet and its history open in one to three seconds, and every loading screen shows each step as it finishes.',
-    'History names every buy, sell and swap on any exchange, with where it ran: Jupiter, DFlow, Meteora DLMM, Raydium, Orca, PumpSwap, Pump.fun.',
-    'Zero-value transfers and unrequested NFTs, the usual scam tricks, are flagged.',
+    'The update notice no longer offers the version you already have.',
+    'Includes 1.3.9: wallet screens in one to three seconds with live loading steps, and a history that names every trade and where it ran.',
   ],
   publishedAt: '2026-12-14',
   url: 'https://github.com/kunfahrizalmuha/mintseer/releases/latest',
-  version: '1.3.9',
-  versionCode: 14,
+  version: '1.3.10',
+  versionCode: 15,
 }
 
 type Latest = typeof APP_LATEST
