@@ -5,6 +5,7 @@ import {
   getBase64Decoder,
   getBase64Encoder,
   getPublicKeyFromAddress,
+  getSignatureFromTransaction,
   getTransactionDecoder,
   getTransactionEncoder,
   type ReadonlyUint8Array,
@@ -20,7 +21,7 @@ import { type RefObject, useRef } from 'react'
 import { Alert } from 'react-native'
 import type WebView from 'react-native-webview'
 
-import { solanaRpc, type SolanaNetwork } from '@/features/api/solana-rpc'
+import { sendTransactionWithRetry, type SolanaNetwork } from '@/features/api/solana-rpc'
 import {
   connectedAppsStore,
   forgetConnectedApp,
@@ -209,19 +210,17 @@ export function useBrowserWallet(webRef: RefObject<WebView | null>, token: strin
       const o = params.options ?? {}
       const signatures: string[] = []
       for (const tx of signed) {
-        // Sent through Mintseer's own RPC path, which still works where the phone cannot reach the public host.
-        const signature = await solanaRpc<string>(
-          'sendTransaction',
-          [
-            toBase64(getTransactionEncoder().encode(tx)),
-            {
-              encoding: 'base64',
-              maxRetries: o.maxRetries ?? 3,
-              preflightCommitment: o.preflightCommitment ?? 'confirmed',
-              skipPreflight: o.skipPreflight ?? false,
-              ...(o.minContextSlot !== undefined ? { minContextSlot: o.minContextSlot } : {}),
-            },
-          ],
+        // Sent through Mintseer's own RPC path (direct, then the proxy), retried while the phone comes back from the
+        // wallet app; it still works where the phone cannot reach the public host.
+        const signature = await sendTransactionWithRetry(
+          toBase64(getTransactionEncoder().encode(tx)),
+          getSignatureFromTransaction(tx),
+          {
+            maxRetries: o.maxRetries ?? 3,
+            preflightCommitment: o.preflightCommitment ?? 'confirmed',
+            skipPreflight: o.skipPreflight ?? false,
+            ...(o.minContextSlot !== undefined ? { minContextSlot: o.minContextSlot } : {}),
+          },
           { network },
         )
         signatures.push(toBase64(getBase58Encoder().encode(signature)))

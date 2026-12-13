@@ -190,7 +190,9 @@ Tokens minted minutes ago often have no CoinGecko image yet. For those, the logo
 
 - Built from the official `expo-kit-wallet` template (`npx solana-mobile@latest create`).
 - **Mobile Wallet Adapter** connects the wallet and signs: Sign In With Solana, message signing, Jupiter swaps
-  (Jupiter builds the transaction, Mintseer checks it, the wallet signs it, Mintseer submits it), and SOL transfers.
+  (Jupiter builds the transaction, Mintseer checks it, and the wallet signs and sends it with
+  `signAndSendTransactions`; a wallet that only signs gets the transaction sent by Mintseer, with retries), and SOL
+  transfers.
 - **In-app browser:** pages see a "Mintseer" Wallet Standard wallet, and every connect and signing request goes to
   the user's wallet app through Mobile Wallet Adapter.
 - **Seeker identity:** `.skr` primary domain and Seeker Genesis Token checks from the Solana Mobile packages.

@@ -1,4 +1,4 @@
-import { getAddressCodec, getBase64Encoder, type Address, type Transaction } from '@solana/kit'
+import { getAddressCodec, getBase58Decoder, getBase64Encoder, type Address, type Transaction } from '@solana/kit'
 import { transact, type KitMobileWallet, type useMobileWallet, type WalletAuthorization } from '@wallet-ui/react-native-kit'
 
 import { logEvent, upsertProfile, useProfiles } from '@/features/settings/data-access/app-store'
@@ -120,6 +120,45 @@ export function signMessagesWithWallet(
     }),
     preferred,
   )
+}
+
+const base58 = getBase58Decoder()
+
+// A wallet without "sign and send" answers with "method not found" or a plain "not supported".
+function isUnsupported(error: unknown): boolean {
+  const code = (error as { code?: unknown } | null)?.code
+  const text = error instanceof Error ? error.message : ''
+  return code === -32601 || /not.?supported|not.?implemented|method not found|unknown method/i.test(text)
+}
+
+// Signs and sends in one visit to the wallet app. The wallet submits the transaction over its own connection to
+// Solana, so a phone network that blocks Mintseer's route, or Android pausing Mintseer's network while the wallet is
+// on screen, cannot lose a swap the person already approved. A wallet that only signs (or a request for another
+// network than the wallet was connected for) falls back to signing here and `sendSigned` with retries.
+export async function signAndSendWithWallet(
+  wallet: MobileWallet,
+  prepare: (account: Account) => Promise<Transaction>,
+  options: { signAs?: string | null; walletMaySend: boolean; sendSigned: (signed: Transaction) => Promise<string> },
+): Promise<{ signature: string; sentBy: 'wallet' | 'mintseer' }> {
+  const result = await withWallet(
+    wallet,
+    async (session, account): Promise<{ signature: string } | { signed: Transaction }> => {
+      const transaction = await prepare(account)
+      if (options.walletMaySend) {
+        try {
+          const [signature] = await session.signAndSendTransactions({ transactions: [transaction] })
+          if (signature) return { signature: base58.decode(signature) }
+        } catch (error) {
+          if (!isUnsupported(error)) throw error
+        }
+      }
+      const [signed] = await session.signTransactions({ transactions: [transaction] })
+      return { signed }
+    },
+    options.signAs,
+  )
+  if ('signature' in result) return { sentBy: 'wallet', signature: result.signature }
+  return { sentBy: 'mintseer', signature: await options.sendSigned(result.signed) }
 }
 
 // Connects without signing anything (the Connect buttons).

@@ -1,9 +1,9 @@
 import { createSolanaRpcSubscriptions } from '@solana/kit'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { focusManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { AppIdentity } from '@wallet-ui/react-native-kit'
 import { MobileWalletProvider } from '@wallet-ui/react-native-kit'
 import { HeroUINativeProvider } from 'heroui-native/provider'
-import { View } from 'react-native'
+import { AppState, View } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import type { PropsWithChildren, ReactNode } from 'react'
 
@@ -21,6 +21,14 @@ const queryClient = new QueryClient({
   },
 })
 const clusterConfig = createClusterProps()
+
+// React Native has no browser focus events: tell TanStack Query when the app is on screen. Polling (quotes, prices)
+// then pauses while another app, such as the wallet, is in front, instead of failing there and replacing good data
+// with an error. Coming back refreshes what is stale.
+focusManager.setEventListener((setFocused) => {
+  const subscription = AppState.addEventListener('change', (state) => setFocused(state === 'active'))
+  return () => subscription.remove()
+})
 
 // The wallet kit's own RPC client gets the same proxy fallback as the rest of the app.
 function createWalletClient(cluster: { url: string; urlWs?: string }) {

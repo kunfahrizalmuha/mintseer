@@ -2,6 +2,7 @@ import {
   getBase64Decoder,
   getCompiledTransactionMessageDecoder,
   getBase64Encoder,
+  getSignatureFromTransaction,
   getTransactionDecoder,
   getTransactionEncoder,
   type Blockhash,
@@ -9,7 +10,7 @@ import {
 } from '@solana/kit'
 
 import { apiGet, apiPost } from '@/features/api/api-client'
-import { PUBLIC_RPC, solanaRpc } from '@/features/api/solana-rpc'
+import { PUBLIC_RPC, sendTransactionWithRetry, solanaRpc } from '@/features/api/solana-rpc'
 
 export const MAINNET_RPC = PUBLIC_RPC.mainnet
 
@@ -144,13 +145,14 @@ export async function swapProblem(input: {
   return null
 }
 
-// The wallet signs through Mobile Wallet Adapter; Mintseer submits the signed bytes to the given cluster.
+// Used when the wallet app only signs: Mintseer submits the signed bytes to the given cluster, with retries.
 export async function sendSignedTransaction(signed: Transaction, url = MAINNET_RPC): Promise<string> {
   const base64 = getBase64Decoder().decode(getTransactionEncoder().encode(signed))
-  return rpc<string>(
-    'sendTransaction',
-    [base64, { encoding: 'base64', maxRetries: 3, preflightCommitment: 'confirmed' }],
-    url,
+  return sendTransactionWithRetry(
+    base64,
+    getSignatureFromTransaction(signed),
+    { maxRetries: 3, preflightCommitment: 'confirmed' },
+    { url },
   )
 }
 

@@ -5,15 +5,15 @@ import { dataResponse } from './http'
 // constant and redeploy, or set the APP_LATEST_JSON variable on the host to the same shape (no code change).
 export const APP_LATEST = {
   notes: [
-    'Prices read naturally: $0.00007302 instead of the short trader notation, which now appears only for tiny prices and on widgets.',
-    'Plainer words across the app: the Traders shortcut, what Copy does, what each network means, and Developer tools in Settings.',
-    'Fairer checks for real project tokens: the real Seeker token (SKR) and liquid staking tokens no longer show as Avoid.',
-    'Clear messages for every wallet and network error, and a balance check before your wallet opens.',
+    'Swaps and transfers no longer fail after you approve them: your wallet app (Phantom, Seed Vault) now sends the transaction itself over its own connection.',
+    'If a wallet only signs, Mintseer waits until it is back on screen and retries the send, so a short network gap does not lose your swap.',
+    'Prices and quotes stop refreshing while another app is in front, and a failed refresh keeps the last good quote instead of an error.',
+    'Plainer words across the app, and fairer checks for real project tokens such as SKR.',
   ],
   publishedAt: '2026-12-14',
   url: 'https://github.com/kunfahrizalmuha/mintseer/releases/latest',
-  version: '1.3.5',
-  versionCode: 10,
+  version: '1.3.6',
+  versionCode: 11,
 }
 
 type Latest = typeof APP_LATEST

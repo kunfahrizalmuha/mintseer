@@ -13,7 +13,7 @@ import { openLink, ScanUiDivider, ScanUiSection, ScanUiStatRow } from '@/feature
 import { MONO, NUMERIC } from '@/features/scan/ui/scan-ui-tokens'
 import { logEvent } from '@/features/settings/data-access/app-store'
 import { describeError, errorForLog, friendlyError, PlainError } from '@/features/shell/data-access/friendly-error'
-import { signWithWallet, useSigningWallet, withWallet } from '@/features/wallet/data-access/wallet-session'
+import { signAndSendWithWallet, useSigningWallet } from '@/features/wallet/data-access/wallet-session'
 import { useTheme } from '@/features/shell/data-access/use-theme'
 import { TokenLogo } from '@/features/shell/ui/token-logo'
 
@@ -118,22 +118,29 @@ export function TradeFeature({ initialSide = 'buy', mint }: { mint: string; init
       setStatus({ text: 'Building the swap. Approve it in your wallet app.', tone: 'info' })
     }
     try {
-      let signed
-      if (signer.address) {
-        // Known wallet: everything is checked and built first, so the wallet app only opens to sign.
-        await check(signer.address)
-        const unsigned = await buildSwapTransaction(q, signer.address)
-        ;[signed] = await signWithWallet(wallet, [unsigned], signer.address)
-      } else {
-        // First connection: connect, check, build and sign in one visit to the wallet app.
-        setStatus({ text: 'Connect your wallet app. It then asks you to approve the swap.', tone: 'info' })
-        ;[signed] = await withWallet(wallet, async (session, connected) => {
-          await check(connected.address)
-          return session.signTransactions({ transactions: [await buildSwapTransaction(q, connected.address)] })
-        })
-      }
-      setStatus({ text: 'Signed. Sending to Solana...', tone: 'info' })
-      const signature = await sendSignedTransaction(signed)
+      // Known wallet: checked and built first, so the wallet app only opens to approve. First connection: connect,
+      // check and build in the same visit.
+      const prebuilt = signer.address
+        ? await check(signer.address).then(() => buildSwapTransaction(q, signer.address!))
+        : null
+      if (!prebuilt) setStatus({ text: 'Connect your wallet app. It then asks you to approve the swap.', tone: 'info' })
+      const { signature } = await signAndSendWithWallet(
+        wallet,
+        async (account) => {
+          if (prebuilt) return prebuilt
+          await check(account.address)
+          return buildSwapTransaction(q, account.address)
+        },
+        {
+          // Swaps are on mainnet; the wallet sends them itself only when it was connected for mainnet.
+          sendSigned: (signed) => {
+            setStatus({ text: 'Signed. Sending to Solana...', tone: 'info' })
+            return sendSignedTransaction(signed)
+          },
+          signAs: signer.address,
+          walletMaySend: wallet.chain === 'solana:mainnet',
+        },
+      )
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined)
       logEvent(
         'trade',
@@ -286,10 +293,19 @@ export function TradeFeature({ initialSide = 'buy', mint }: { mint: string; init
             <Skeleton className="h-8 w-48 rounded-md" />
             <Skeleton className="h-4 w-full rounded-md" />
           </View>
-        ) : quote.isError ? (
-          <Text className="p-4 text-sm text-fail">
-            {friendlyError(quote.error, 'No price for this swap right now. Try again in a moment.')}
-          </Text>
+        ) : quote.isError && !q ? (
+          <View className="gap-3 p-4">
+            <Text className="text-sm leading-5 text-fail">
+              {friendlyError(quote.error, 'No price for this swap right now. Try again in a moment.')}
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              className="min-h-11 self-start justify-center rounded-full bg-surface-secondary px-5"
+              onPress={() => void quote.refetch()}
+            >
+              <Text className="text-sm font-semibold text-foreground">Try again</Text>
+            </Pressable>
+          </View>
         ) : q && outAmount !== null ? (
           <>
             <View className="gap-1 px-4 pt-4 pb-2">
@@ -300,7 +316,12 @@ export function TradeFeature({ initialSide = 'buy', mint }: { mint: string; init
               >
                 {outAmount.toLocaleString('en-US', { maximumFractionDigits: outAmount < 1 ? 6 : 2 })} {outSymbol}
               </Text>
-              {quote.isFetching ? <Text className="text-xs text-muted">Refreshing quote...</Text> : null}
+              {quote.isFetching ? (
+                <Text className="text-xs text-muted">Refreshing quote...</Text>
+              ) : quote.isError ? (
+                // A failed refresh keeps the last good quote on screen; the swap re-checks it before signing.
+                <Text className="text-xs text-muted">Could not refresh the price just now. Showing the last quote.</Text>
+              ) : null}
             </View>
             <ScanUiDivider />
             <ScanUiStatRow

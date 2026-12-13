@@ -1,5 +1,7 @@
 import { createSolanaRpc, createSolanaRpcFromTransport, type RpcTransport } from '@solana/kit'
 
+import { sleep, waitForForeground } from '@/features/shell/data-access/foreground'
+
 import { apiFetch } from './api-client'
 
 // Every Solana RPC call in the app goes through here. The phone talks to the public RPC host directly; when that
@@ -24,10 +26,13 @@ const directDownUntil: Partial<Record<SolanaNetwork, number>> = {}
 export class RpcError extends Error {
   // The network's own words, kept for the activity log and for callers that branch on them.
   readonly detail: string
-  constructor(message: string, detail = message) {
+  // 'network': no answer came back (worth retrying); 'chain': Solana answered and refused.
+  readonly kind: 'network' | 'chain'
+  constructor(message: string, detail = message, kind: 'network' | 'chain' = 'network') {
     super(message)
     this.name = 'RpcError'
     this.detail = detail
+    this.kind = kind
   }
 }
 
@@ -149,12 +154,39 @@ export async function solanaRpc<T>(
   }
   if (body.error) {
     const raw = body.error.message ?? ''
-    throw new RpcError(plainChainError(raw), raw)
+    throw new RpcError(plainChainError(raw), raw, 'chain')
   }
   return body.result as T
 }
 
 // A Solana Kit transport with the same fallback, for code that uses Kit's typed RPC (Seeker name and token lookups).
+// Sends a signed transaction and returns its signature. A signed transaction stays valid for about a minute, so a
+// network hiccup (often right after the wallet app hands control back) is retried instead of losing the swap.
+// Sending the same transaction twice is safe: if an earlier try already landed, Solana says "already processed"
+// and the known signature is returned.
+export async function sendTransactionWithRetry(
+  base64: string,
+  signature: string,
+  config: Record<string, unknown>,
+  options: { network?: SolanaNetwork; url?: string } = {},
+): Promise<string> {
+  await waitForForeground()
+  let last: unknown
+  for (const wait of [0, 1500, 3000, 5000, 8000]) {
+    if (wait) await sleep(wait)
+    try {
+      return await solanaRpc<string>('sendTransaction', [base64, { encoding: 'base64', ...config }], options)
+    } catch (error) {
+      last = error
+      const raw = error instanceof RpcError ? error.detail : ''
+      if (/already been processed|AlreadyProcessed/i.test(raw)) return signature
+      const retry = error instanceof RpcError && (error.kind === 'network' || /too many requests|429|rate limit/i.test(raw))
+      if (!retry) throw error
+    }
+  }
+  throw last
+}
+
 // Failures to reach the network become one plain RpcError; answers with an `error` field pass through to Kit.
 function failoverTransport(network: SolanaNetwork): RpcTransport {
   return (async ({ payload, signal }) => {

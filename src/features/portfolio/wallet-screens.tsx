@@ -43,9 +43,8 @@ import {
 import { describeError, errorForLog, PlainError } from '@/features/shell/data-access/friendly-error'
 import {
   connectAnotherAccount,
-  signWithWallet,
+  signAndSendWithWallet,
   useSigningWallet,
-  withWallet,
 } from '@/features/wallet/data-access/wallet-session'
 import { IconButton } from '@/features/shell/ui/icon-button'
 import { Text, TextInput } from '@/features/shell/ui/text'
@@ -415,18 +414,23 @@ export function SendScreen() {
       )
     }
     try {
-      let signed
-      if (signer.address) {
-        ;[signed] = await signWithWallet(wallet, [await build(signer.address)], signer.address)
-      } else {
-        // First connection: connect, check the balance and sign in one visit to the wallet app.
-        ;[signed] = await withWallet(wallet, async (session, account) => {
+      // Known wallet: built first, so the wallet app only opens to approve. First connection: connect, check the
+      // balance and build in the same visit. The wallet app sends the transfer itself when it can.
+      const prebuilt = signer.address ? await build(signer.address) : null
+      const { signature } = await signAndSendWithWallet(
+        wallet,
+        async (account) => {
+          if (prebuilt) return prebuilt
           const short = await balanceProblem(account.address, cluster.url, sol)
           if (short) throw new PlainError(short)
-          return session.signTransactions({ transactions: [await build(account.address)] })
-        })
-      }
-      const signature = await sendSignedTransaction(signed, cluster.url)
+          return build(account.address)
+        },
+        {
+          sendSigned: (signed) => sendSignedTransaction(signed, cluster.url),
+          signAs: signer.address,
+          walletMaySend: wallet.chain === cluster.id,
+        },
+      )
       logEvent('transfer', `Sent ${sol} SOL`, `to ${shortAddress(recipient)} on ${cluster.label ?? cluster.id}`)
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined)
       setNote({ signature, text: `Sent ${sol} SOL. It confirms in a few seconds.`, tone: 'ok' })
