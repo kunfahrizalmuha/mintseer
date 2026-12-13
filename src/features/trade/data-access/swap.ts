@@ -9,7 +9,7 @@ import {
   type Transaction,
 } from '@solana/kit'
 
-import { apiGet, apiPost } from '@/features/api/api-client'
+import { ApiError, apiGet, apiPost } from '@/features/api/api-client'
 import { plainChainError, PUBLIC_RPC, sendTransactionWithRetry, solanaRpc } from '@/features/api/solana-rpc'
 import { sleep } from '@/features/shell/data-access/foreground'
 
@@ -85,10 +85,19 @@ export function assertSwapTransaction(tx: Transaction, owner: string) {
 
 // Jupiter builds an unsigned transaction for the user's wallet; the proxy only forwards it, and Mintseer checks it.
 export async function buildSwapTransaction(quote: JupQuote, userPublicKey: string): Promise<Transaction> {
-  const { swapTransaction } = await apiPost<{ swapTransaction?: string }>('/v1/jup/swap', {
-    quoteResponse: quote,
-    userPublicKey,
-  })
+  // Building is safe to repeat; when Jupiter is briefly busy (rate limited), wait and ask again before giving up.
+  let built: { swapTransaction?: string } | undefined
+  for (const wait of [0, 1200, 2500]) {
+    if (wait) await sleep(wait)
+    try {
+      built = await apiPost<{ swapTransaction?: string }>('/v1/jup/swap', { quoteResponse: quote, userPublicKey })
+      break
+    } catch (error) {
+      const busy = error instanceof ApiError && (error.status === 503 || error.status === 502 || error.status === 429)
+      if (!busy || wait === 2500) throw error
+    }
+  }
+  const swapTransaction = built?.swapTransaction
   if (!swapTransaction) throw new Error('Could not build the swap. Get a new quote and try again.')
   const tx = getTransactionDecoder().decode(getBase64Encoder().encode(swapTransaction))
   assertSwapTransaction(tx, userPublicKey)

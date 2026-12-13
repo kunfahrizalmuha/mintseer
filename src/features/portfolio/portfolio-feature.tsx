@@ -3,23 +3,16 @@ import { type Address } from '@solana/kit'
 import { useQuery } from '@tanstack/react-query'
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
 import { describeError } from '@/features/shell/data-access/friendly-error'
+import { fetchWalletActivity, fetchWalletHoldings } from '@/features/wallet/data-access/wallet-chain'
+import { ActivityRow, HoldingRow } from '@/features/wallet/ui/wallet-rows'
 import { connectOnce } from '@/features/wallet/data-access/wallet-session'
 import { openXrayChooser } from '@/features/xray/xray-chooser'
 import { type Href, useRouter } from 'expo-router'
 import { Skeleton } from 'heroui-native/skeleton'
 import { Fragment, useEffect, useState } from 'react'
 import { Alert, Pressable, RefreshControl, ScrollView, View } from 'react-native'
-import { apiGet } from '@/features/api/api-client'
-import type { CgList, CgTokenAttributes } from '@/features/scan/data-access/coingecko-types'
-import { WSOL_MINT } from '@/features/scan/data-access/fetch-token-facts'
-import {
-  formatAge,
-  formatPrice,
-  formatSignedPercent,
-  formatUsd,
-  toNumber,
-} from '@/features/scan/util/format'
-import { openLink, ScanUiAddress, ScanUiDivider } from '@/features/scan/ui/scan-ui-section'
+import { formatUsd } from '@/features/scan/util/format'
+import { ScanUiAddress, ScanUiDivider } from '@/features/scan/ui/scan-ui-section'
 import { NUMERIC } from '@/features/scan/ui/scan-ui-tokens'
 import {
   updateSettings,
@@ -29,7 +22,6 @@ import {
 } from '@/features/settings/data-access/app-store'
 import { useTheme } from '@/features/shell/data-access/use-theme'
 import { FadeInItem, PressableScale } from '@/features/shell/ui/motion'
-import { TokenLogo } from '@/features/shell/ui/token-logo'
 
 import { WalletHealth } from './wallet-health'
 import { useGetPrimarySkrDomain } from '@/features/wallet/data-access/use-get-primary-skr-domain'
@@ -65,46 +57,6 @@ function SeekerBadges({ address, owned }: { address: string; owned: boolean }) {
       ) : null}
     </View>
   )
-}
-
-type Balance = {
-  address: string
-  name: string
-  symbol: string
-  token_type: string
-  balance: string
-  price_usd: string | null
-  value_usd: string | null
-  h24_price_change_percentage: string | null
-}
-type BalancesDoc = { data?: { attributes?: { total_value_usd?: string; balances?: Balance[] } } }
-type WalletTrade = { attributes: Record<string, string | number | boolean | null> }
-
-const NATIVE_SOL = '11111111111111111111111111111111'
-
-async function fetchPortfolio(address: string) {
-  const doc = await apiGet<BalancesDoc>(`/v1/cg/onchain/wallets/${address}/balances`, {
-    networks: 'solana',
-    per_page: 50,
-    sort: 'value_usd_desc',
-  })
-  const balances = (doc?.data?.attributes?.balances ?? []).filter((b) => (toNumber(b.value_usd) ?? 0) >= 0.01)
-  // Wallet balances carry no logos, so one batch token lookup fills them in.
-  const mints = balances.slice(0, 29).map((b) => (b.address === NATIVE_SOL ? WSOL_MINT : b.address))
-  const logos = new Map<string, string | null>()
-  if (mints.length) {
-    const multi = await apiGet<CgList<CgTokenAttributes>>(
-      `/v1/cg/onchain/networks/solana/tokens/multi/${mints.join(',')}`,
-    ).catch(() => null)
-    for (const t of multi?.data ?? []) logos.set(t.attributes.address, t.attributes.image_url)
-  }
-  return {
-    holdings: balances.map((b) => ({
-      ...b,
-      image: logos.get(b.address === NATIVE_SOL ? WSOL_MINT : b.address) ?? null,
-    })),
-    total: toNumber(doc?.data?.attributes?.total_value_usd ?? null) ?? 0,
-  }
 }
 
 function ActionButton({
@@ -149,6 +101,7 @@ export function PortfolioFeature() {
   const settings = useSettings()
   const { active, items } = useProfiles()
   const [tab, setTab] = useState<'holdings' | 'history'>('holdings')
+  const [pulling, setPulling] = useState(false)
 
   // A wallet connected through Mobile Wallet Adapter becomes a profile automatically.
   useEffect(() => {
@@ -162,22 +115,19 @@ export function PortfolioFeature() {
 
   const profile = items.find((p) => p.address === active) ?? items[0]
   const address = profile?.address
+  // Read from Solana itself, so a swap shows up the moment it confirms; refreshed every 20 seconds while on screen.
   const portfolio = useQuery({
     enabled: Boolean(address),
-    queryFn: () => fetchPortfolio(address!),
-    queryKey: ['portfolio', address],
-    staleTime: 60_000,
+    queryFn: () => fetchWalletHoldings(address!),
+    queryKey: ['wallet-holdings', address],
+    refetchInterval: 20_000,
+    staleTime: 10_000,
   })
   const history = useQuery({
     enabled: Boolean(address) && tab === 'history',
-    queryFn: async () =>
-      (
-        await apiGet<{ data?: WalletTrade[] }>(`/v1/cg/onchain/networks/solana/wallets/${address}/trades`, {
-          per_page: 30,
-        })
-      )?.data ?? [],
-    queryKey: ['wallet-trades', address],
-    staleTime: 60_000,
+    queryFn: () => fetchWalletActivity(address!),
+    queryKey: ['wallet-activity', address],
+    staleTime: 10_000,
   })
 
   if (!profile) {
@@ -244,7 +194,18 @@ export function PortfolioFeature() {
     <ScrollView
       className="flex-1 bg-background"
       contentContainerClassName="gap-6 px-4 pt-3 pb-10"
-      refreshControl={<RefreshControl onRefresh={() => void portfolio.refetch()} refreshing={portfolio.isRefetching} />}
+      refreshControl={
+        // The spinner shows only for a pull; the quiet refresh every 20 seconds does not flash it.
+        <RefreshControl
+          onRefresh={() => {
+            setPulling(true)
+            void Promise.all([portfolio.refetch(), tab === 'history' ? history.refetch() : null]).finally(() =>
+              setPulling(false),
+            )
+          }}
+          refreshing={pulling}
+        />
+      }
     >
       <View className="flex-row items-center gap-3">
         <Pressable
@@ -343,49 +304,26 @@ export function PortfolioFeature() {
           </View>
         ) : portfolio.data?.holdings.length ? (
           <View className="gap-4">
-            <WalletHealth holdings={portfolio.data.holdings} />
+            <WalletHealth
+              holdings={portfolio.data.holdings.map((h) => ({
+                address: h.mint,
+                image: h.image,
+                name: h.name,
+                symbol: h.symbol,
+                token_type: h.isNative ? 'native' : 'token',
+              }))}
+            />
             <View className="rounded-3xl bg-surface">
-              {portfolio.data.holdings.map((h, index) => {
-                const change = toNumber(h.h24_price_change_percentage)
-                const mint = h.address === NATIVE_SOL ? WSOL_MINT : h.address
-                return (
-                  <Fragment key={h.address}>
-                    {index > 0 ? <ScanUiDivider /> : null}
-                    <Pressable
-                      accessibilityRole="button"
-                      android_ripple={{ color: '#80808033' }}
-                      className="min-h-16 flex-row items-center gap-3 px-4 py-3"
-                      onPress={() => router.push({ params: { mint }, pathname: '/token/[mint]' })}
-                    >
-                      <TokenLogo mint={mint} size={42} symbol={h.symbol} uri={h.image} />
-                      <View className="flex-1">
-                        <Text
-                          className="text-base font-semibold text-foreground"
-                          numberOfLines={1}
-                        >
-                          {h.name}
-                        </Text>
-                        <Text className="text-xs text-muted" style={NUMERIC}>
-                          {mask(
-                            `${Number(h.balance).toLocaleString('en-US', { maximumFractionDigits: 4 })} ${h.symbol}`,
-                          )}
-                        </Text>
-                      </View>
-                      <View className="items-end">
-                        <Text className="text-base font-semibold text-foreground" style={NUMERIC}>
-                          {mask(formatUsd(toNumber(h.value_usd)))}
-                        </Text>
-                        <Text
-                          className={`text-xs ${change === null ? 'text-muted' : change >= 0 ? 'text-pass' : 'text-fail'}`}
-                          style={NUMERIC}
-                        >
-                          {formatPrice(toNumber(h.price_usd))} {formatSignedPercent(change)}
-                        </Text>
-                      </View>
-                    </Pressable>
-                  </Fragment>
-                )
-              })}
+              {portfolio.data.holdings.map((h, index) => (
+                <Fragment key={h.mint}>
+                  {index > 0 ? <ScanUiDivider /> : null}
+                  <HoldingRow
+                    holding={h}
+                    mask={mask}
+                    onPress={() => router.push({ params: { mint: h.mint }, pathname: '/token/[mint]' })}
+                  />
+                </Fragment>
+              ))}
             </View>
           </View>
         ) : (
@@ -399,47 +337,32 @@ export function PortfolioFeature() {
           </View>
         )
       ) : history.isPending ? (
-        <Skeleton className="h-40 w-full rounded-xl" />
+        <View accessibilityLabel="Reading the history from Solana" accessibilityRole="progressbar" className="gap-3">
+          <Text className="text-sm text-muted">Reading the history from Solana. This takes a few seconds.</Text>
+          {Array.from({ length: 4 }, (_, i) => (
+            <Skeleton className="h-16 w-full rounded-2xl" key={i} />
+          ))}
+        </View>
       ) : history.data?.length ? (
         <View className="rounded-3xl bg-surface">
-          {history.data.map((trade, index) => {
-            const a = trade.attributes
-            const buy = a.kind === 'buy'
-            return (
-              <Fragment key={`${a.tx_hash}-${index}`}>
-                {index > 0 ? <ScanUiDivider /> : null}
-                <Pressable
-                  accessibilityRole="link"
-                  className="min-h-14 flex-row items-center gap-3 px-4 py-3"
-                  onPress={() => typeof a.tx_hash === 'string' && openLink(`https://solscan.io/tx/${a.tx_hash}`)}
-                >
-                  <Ionicons
-                    color={buy ? '#047857' : '#B91C1C'}
-                    name={buy ? 'arrow-down-circle' : 'arrow-up-circle'}
-                    size={28}
-                  />
-                  <View className="flex-1">
-                    <Text className="text-base font-medium text-foreground">
-                      {buy ? 'Bought' : 'Sold'}
-                    </Text>
-                    <Text className="text-xs text-muted">
-                      {typeof a.block_timestamp === 'string' ? `${formatAge(a.block_timestamp)} ago` : ''}
-                    </Text>
-                  </View>
-                  <Text className="text-base font-medium text-foreground" style={NUMERIC}>
-                    {mask(formatUsd(toNumber(a.volume_in_usd as string | null)))}
-                  </Text>
-                </Pressable>
-              </Fragment>
-            )
-          })}
+          {history.data.map((activity, index) => (
+            <Fragment key={activity.signature}>
+              {index > 0 ? <ScanUiDivider /> : null}
+              <ActivityRow activity={activity} mask={mask} />
+            </Fragment>
+          ))}
+        </View>
+      ) : history.isError ? (
+        <View className="gap-3 rounded-3xl bg-surface p-4">
+          <Text className="text-sm text-muted">Could not read this wallet&apos;s history right now.</Text>
+          <PillButton icon="refresh" label="Try again" onPress={() => void history.refetch()} tone="soft" />
         </View>
       ) : (
-        <Text className="text-sm text-muted">
-          No DEX trades on Solana mainnet for this wallet yet.
-        </Text>
+        <Text className="text-sm text-muted">No transactions for this wallet on Solana yet.</Text>
       )}
-      <Text className="text-xs text-muted">Balances, prices and trades provided by CoinGecko.</Text>
+      <Text className="text-xs text-muted">
+        Balances and history read live from Solana. Names, logos and prices provided by CoinGecko.
+      </Text>
     </ScrollView>
   )
 }

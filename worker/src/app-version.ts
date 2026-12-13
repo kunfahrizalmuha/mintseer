@@ -5,17 +5,16 @@ import { dataResponse } from './http'
 // constant and redeploy, or set the APP_LATEST_JSON variable on the host to the same shape (no code change).
 export const APP_LATEST = {
   notes: [
-    'Swaps and transfers reach Solana after you approve them: your wallet signs, and Mintseer sends once it is back on screen, retrying through its own server. Tested with real buys and sells on mainnet.',
-    'After a buy or a sell, Mintseer waits for Solana to confirm it, then shows what you got with quick ways to see the chart, open your wallet, or sell (or buy again).',
-    'Swaps are built from a price fetched the moment you tap, and you can allow 1%, 3% or 5% price movement (3% is the default for small, fast-moving tokens), so they stop failing when the price ticks.',
-    'Prices and quotes stop refreshing while your wallet app is in front, and a failed refresh keeps the last good quote.',
-    'The Wallets screen explains where your private key and recovery phrase live, and why Mintseer never has them.',
-    'Plainer words across the app, and fairer checks for real project tokens such as SKR.',
+    'Your wallet is read live from Solana: right after a buy the new token is there and your SOL is lower, and a sold token is gone.',
+    'History in plain words with token logos: Bought PUNCH, 73.23 PUNCH for 0.004 SOL; Sold, Swapped, Sent and Received too.',
+    'Holdings show how many of each token you have, next to their value and price. Wallet X-ray shows the same for any wallet.',
+    'After a buy or a sell, Mintseer waits for Solana to confirm it, then shows what you got with quick ways to the chart, your wallet, or the other side of the trade.',
+    'Swaps are built from a price fetched the moment you tap, with 1%, 3% or 5% price movement allowed.',
   ],
   publishedAt: '2026-12-14',
   url: 'https://github.com/kunfahrizalmuha/mintseer/releases/latest',
-  version: '1.3.7',
-  versionCode: 12,
+  version: '1.3.8',
+  versionCode: 13,
 }
 
 type Latest = typeof APP_LATEST

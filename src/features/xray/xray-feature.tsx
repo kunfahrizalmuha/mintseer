@@ -3,11 +3,10 @@ import { useQuery } from '@tanstack/react-query'
 import { type Href, useRouter } from 'expo-router'
 import { Skeleton } from 'heroui-native/skeleton'
 import { type ComponentProps, Fragment, useEffect } from 'react'
-import { Pressable, RefreshControl, ScrollView, View } from 'react-native'
+import { RefreshControl, ScrollView, View } from 'react-native'
 
 import { apiGet } from '@/features/api/api-client'
-import type { CgList, CgTokenAttributes } from '@/features/scan/data-access/coingecko-types'
-import { formatAge, formatPercent, formatPrice, formatSignedPercent, formatUsd, shortAddress, toNumber } from '@/features/scan/util/format'
+import { formatPercent, formatUsd, shortAddress, toNumber } from '@/features/scan/util/format'
 import { isSolanaAddress } from '@/features/scan/util/parse-scan-input'
 import { openLink, ScanUiAddress, ScanUiDivider, ScanUiSection } from '@/features/scan/ui/scan-ui-section'
 import { NUMERIC } from '@/features/scan/ui/scan-ui-tokens'
@@ -16,8 +15,9 @@ import { useTheme } from '@/features/shell/data-access/use-theme'
 import { ActionButton } from '@/features/shell/ui/action-button'
 import { PressableScale } from '@/features/shell/ui/motion'
 import { Text } from '@/features/shell/ui/text'
-import { TokenLogo } from '@/features/shell/ui/token-logo'
 
+import { fetchWalletActivity, fetchWalletHoldings, type Holding } from '@/features/wallet/data-access/wallet-chain'
+import { ActivityRow, HoldingRow } from '@/features/wallet/ui/wallet-rows'
 import { followTrader, useTraders } from '@/features/copy/data-access/traders-store'
 import { showWatchView } from '@/features/watch/watch-feature-list'
 
@@ -25,69 +25,28 @@ import { openXrayChooser, rememberXray } from './xray-chooser'
 
 type IconName = ComponentProps<typeof Ionicons>['name']
 
-type Balance = {
-  address: string
-  name: string
-  symbol: string
-  token_type: string
-  coingecko_coin_id: string | null
-  balance: string
-  price_usd: string | null
-  value_usd: string | null
-  h24_price_change_percentage: string | null
-  total_reserve_in_usd: string | null
-}
-type BalancesDoc = {
-  data?: { attributes?: { total_value_usd?: string; total_holdings?: number; balances?: Balance[] } }
-}
 type PnlDoc = {
   data?: { attributes?: { total_realized_pnl_usd?: number | string; total_unrealized_pnl_usd?: number | string } }
 }
-type WalletTrade = { attributes: Record<string, string | number | boolean | null> }
-
-const NATIVE_SOL = '11111111111111111111111111111111'
-const WSOL = 'So11111111111111111111111111111111111111112'
 
 // A holding is hard to sell when it is worth more than a tenth of all the money in its pools.
-function exitRisk(b: Balance): string | null {
-  const value = toNumber(b.value_usd) ?? 0
-  const reserve = toNumber(b.total_reserve_in_usd)
-  if (b.token_type === 'native') return null
-  if (reserve !== null && reserve < 10_000 && value > 1) return 'Almost no pool money'
-  if (reserve !== null && value > reserve * 0.1) return 'Hard to sell all at once'
-  if (!b.coingecko_coin_id && value > 1) return 'Not on CoinGecko'
+function exitRisk(h: Holding): string | null {
+  const value = h.valueUsd ?? 0
+  if (h.isNative) return null
+  if (h.reserveUsd !== null && h.reserveUsd < 10_000 && value > 1) return 'Almost no pool money'
+  if (h.reserveUsd !== null && value > h.reserveUsd * 0.1) return 'Hard to sell all at once'
+  if (!h.cgId && value > 1) return 'Not on CoinGecko'
   return null
 }
 
+// Holdings and transactions come straight from Solana (live); profit and loss from CoinGecko's wallet analysis.
 async function fetchXray(address: string) {
-  const [balances, pnl, trades] = await Promise.all([
-    apiGet<BalancesDoc>(`/v1/cg/onchain/wallets/${address}/balances`, {
-      networks: 'solana',
-      per_page: 50,
-      sort: 'value_usd_desc',
-    }),
+  const [wallet, pnl, activity] = await Promise.all([
+    fetchWalletHoldings(address),
     apiGet<PnlDoc>(`/v1/cg/onchain/wallets/${address}/pnl`, { networks: 'solana' }).catch(() => null),
-    apiGet<{ data?: WalletTrade[] }>(`/v1/cg/onchain/networks/solana/wallets/${address}/trades`, { per_page: 30 }).catch(
-      () => null,
-    ),
+    fetchWalletActivity(address).catch(() => []),
   ])
-  const list = (balances?.data?.attributes?.balances ?? []).filter((b) => (toNumber(b.value_usd) ?? 0) >= 0.01)
-  // Wallet balances carry no logos, so one batch token lookup fills them in.
-  const mints = list.slice(0, 29).map((b) => (b.address === NATIVE_SOL ? WSOL : b.address))
-  const logos = new Map<string, string | null>()
-  if (mints.length) {
-    const multi = await apiGet<CgList<CgTokenAttributes>>(
-      `/v1/cg/onchain/networks/solana/tokens/multi/${mints.join(',')}`,
-    ).catch(() => null)
-    for (const t of multi?.data ?? []) logos.set(t.attributes.address, t.attributes.image_url)
-  }
-  return {
-    list,
-    logos,
-    pnl: pnl?.data?.attributes,
-    total: toNumber(balances?.data?.attributes?.total_value_usd ?? null) ?? 0,
-    trades: trades?.data ?? [],
-  }
+  return { activity, list: wallet.holdings, pnl: pnl?.data?.attributes, total: wallet.total }
 }
 
 function Stat({ icon, label, tone, value }: { icon: IconName; label: string; value: string; tone?: 'pass' | 'fail' | 'caution' }) {
@@ -139,7 +98,7 @@ export function XrayFeature({ address }: { address: string }) {
   const data = query.data
   const list = data?.list ?? []
   const flagged = list.map((b) => ({ b, flag: exitRisk(b) })).filter((x) => x.flag)
-  const riskyValue = flagged.reduce((sum, x) => sum + (toNumber(x.b.value_usd) ?? 0), 0)
+  const riskyValue = flagged.reduce((sum, x) => sum + (x.b.valueUsd ?? 0), 0)
   const riskShare = data?.total ? (riskyValue / data.total) * 100 : 0
   const realized = toNumber(data?.pnl?.total_realized_pnl_usd ?? null)
   const unrealized = toNumber(data?.pnl?.total_unrealized_pnl_usd ?? null)
@@ -256,48 +215,19 @@ export function XrayFeature({ address }: { address: string }) {
 
           {list.length ? (
             <ScanUiSection collapseKey="xray-holdings" icon="layers-outline" note="Largest first. Tap a token for its full check." title="Holdings">
-              {list.map((b, index) => {
-                const flag = exitRisk(b)
-                const value = toNumber(b.value_usd) ?? 0
-                const mint = b.address === NATIVE_SOL ? WSOL : b.address
-                return (
-                  <Fragment key={b.address}>
-                    {index > 0 ? <ScanUiDivider /> : null}
-                    <Pressable
-                      accessibilityLabel={`${b.symbol}, ${formatUsd(value)}${flag ? `, ${flag}` : ''}`}
-                      accessibilityRole="button"
-                      android_ripple={{ color: '#80808033' }}
-                      className="min-h-16 flex-row items-center gap-3 px-4 py-3"
-                      onPress={() => router.push({ params: { mint }, pathname: '/token/[mint]' })}
-                    >
-                      <TokenLogo mint={mint} size={40} symbol={b.symbol} uri={data.logos.get(mint)} />
-                      <View className="flex-1 gap-0.5">
-                        <Text className="text-base font-semibold text-foreground" numberOfLines={1}>
-                          {b.symbol} <Text className="text-sm font-normal text-muted">{b.name}</Text>
-                        </Text>
-                        {flag ? (
-                          <View className="flex-row items-center gap-1">
-                            <Ionicons color="#FBBF24" name="warning" size={12} />
-                            <Text className="text-xs font-medium text-caution">{flag}</Text>
-                          </View>
-                        ) : (
-                          <Text className="text-xs text-muted" style={NUMERIC}>
-                            {formatPrice(toNumber(b.price_usd))} · {formatSignedPercent(toNumber(b.h24_price_change_percentage))} 24h
-                          </Text>
-                        )}
-                      </View>
-                      <View className="items-end gap-0.5">
-                        <Text className="text-base font-medium text-foreground" style={NUMERIC}>
-                          {formatUsd(value)}
-                        </Text>
-                        <Text className="text-xs text-muted" style={NUMERIC}>
-                          {data.total ? formatPercent((value / data.total) * 100, 0) : ''} of wallet
-                        </Text>
-                      </View>
-                    </Pressable>
-                  </Fragment>
-                )
-              })}
+              {list.map((h, index) => (
+                <Fragment key={h.mint}>
+                  {index > 0 ? <ScanUiDivider /> : null}
+                  <HoldingRow
+                    holding={h}
+                    note={
+                      data.total && h.valueUsd !== null ? `${formatPercent((h.valueUsd / data.total) * 100, 0)} of wallet` : undefined
+                    }
+                    onPress={() => router.push({ params: { mint: h.mint }, pathname: '/token/[mint]' })}
+                    warning={exitRisk(h)}
+                  />
+                </Fragment>
+              ))}
             </ScanUiSection>
           ) : (
             <View className="rounded-3xl bg-surface p-4">
@@ -305,37 +235,24 @@ export function XrayFeature({ address }: { address: string }) {
             </View>
           )}
 
-          {data.trades.length ? (
-            <ScanUiSection collapseKey="xray-trades" icon="swap-vertical" note="Newest first. Tap a trade to see it on Solscan." title="Recent trades">
-              {data.trades.slice(0, 15).map((trade, index) => {
-                const a = trade.attributes
-                const buy = a.kind === 'buy'
-                return (
-                  <Fragment key={`${a.tx_hash}-${index}`}>
-                    {index > 0 ? <ScanUiDivider /> : null}
-                    <Pressable
-                      accessibilityRole="link"
-                      android_ripple={{ color: '#80808033' }}
-                      className="min-h-14 flex-row items-center gap-3 px-4 py-3"
-                      onPress={() => typeof a.tx_hash === 'string' && openLink(`https://solscan.io/tx/${a.tx_hash}`)}
-                    >
-                      <Ionicons color={buy ? '#34D399' : '#F87171'} name={buy ? 'arrow-down-circle' : 'arrow-up-circle'} size={28} />
-                      <View className="flex-1">
-                        <Text className="text-base font-medium text-foreground">{buy ? 'Bought' : 'Sold'}</Text>
-                        <Text className="text-xs text-muted">
-                          {typeof a.block_timestamp === 'string' ? `${formatAge(a.block_timestamp)} ago` : ''}
-                        </Text>
-                      </View>
-                      <Text className="text-base font-medium text-foreground" style={NUMERIC}>
-                        {formatUsd(toNumber(a.volume_in_usd as string | null))}
-                      </Text>
-                    </Pressable>
-                  </Fragment>
-                )
-              })}
+          {data.activity.length ? (
+            <ScanUiSection
+              collapseKey="xray-trades"
+              icon="swap-vertical"
+              note="Newest first, read live from Solana. Tap one to see it on Solscan."
+              title="Recent activity"
+            >
+              {data.activity.map((activity, index) => (
+                <Fragment key={activity.signature}>
+                  {index > 0 ? <ScanUiDivider /> : null}
+                  <ActivityRow activity={activity} />
+                </Fragment>
+              ))}
             </ScanUiSection>
           ) : null}
-          <Text className="text-xs text-muted">Balances, prices, trades and PnL provided by CoinGecko.</Text>
+          <Text className="text-xs text-muted">
+            Holdings and activity read live from Solana. Names, logos, prices and profit provided by CoinGecko.
+          </Text>
         </>
       )}
     </ScrollView>

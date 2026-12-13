@@ -39,6 +39,18 @@ const SWAP_LITE = 'https://lite-api.jup.ag/swap/v1/swap'
 const SWAP_KEYED = 'https://api.jup.ag/swap/v1/swap'
 const MAX_SWAP_BODY_BYTES = 64 * 1024
 
+// Jupiter's free API answers 429 when a burst hits it; Cloudflare often sends the next try from another address,
+// so two quick retries turn most "busy" answers into a normal one before the app ever sees them.
+async function fetchJupiter(url: string, init: RequestInit): Promise<Response> {
+  let response = await fetch(url, { ...init, signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS) })
+  for (const wait of [400, 1000]) {
+    if (response.status !== 429 && response.status < 500) return response
+    await new Promise((resolve) => setTimeout(resolve, wait))
+    response = await fetch(url, { ...init, signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS) })
+  }
+  return response
+}
+
 // Builds an unsigned swap transaction for the user's own wallet. The app signs it through Mobile Wallet
 // Adapter; the proxy never sees a key and only forwards a validated quote and public key.
 export async function proxyJupiterSwap(request: Request, env: Env) {
@@ -71,7 +83,7 @@ export async function proxyJupiterSwap(request: Request, env: Env) {
 
   let upstream: Response
   try {
-    upstream = await fetch(apiKey ? SWAP_KEYED : SWAP_LITE, {
+    upstream = await fetchJupiter(apiKey ? SWAP_KEYED : SWAP_LITE, {
       body: JSON.stringify({
         dynamicComputeUnitLimit: true,
         prioritizationFeeLamports: 'auto',
@@ -81,7 +93,6 @@ export async function proxyJupiterSwap(request: Request, env: Env) {
       }),
       headers,
       method: 'POST',
-      signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
     })
   } catch {
     return errorResponse(502, 'upstream_unavailable')
@@ -105,10 +116,7 @@ export async function proxyJupiterQuote(query: URLSearchParams, env: Env) {
 
   let upstream: Response
   try {
-    upstream = await fetch(`${apiKey ? KEYED_BASE : LITE_BASE}?${normalized}`, {
-      headers,
-      signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
-    })
+    upstream = await fetchJupiter(`${apiKey ? KEYED_BASE : LITE_BASE}?${normalized}`, { headers })
   } catch {
     return errorResponse(502, 'upstream_unavailable')
   }

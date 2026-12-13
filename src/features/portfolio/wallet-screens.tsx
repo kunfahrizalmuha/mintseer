@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   address as toAddress,
   appendTransactionMessageInstruction,
@@ -39,7 +39,9 @@ import {
   getSolBalance,
   RENT_MINIMUM_SOL,
   sendSignedTransaction,
+  waitForConfirmation,
 } from '@/features/trade/data-access/swap'
+import { refreshWalletViews } from '@/features/wallet/data-access/wallet-chain'
 import { describeError, errorForLog, PlainError } from '@/features/shell/data-access/friendly-error'
 import {
   connectAnotherAccount,
@@ -376,6 +378,7 @@ export function SendScreen() {
   const wallet = useMobileWallet()
   const signer = useSigningWallet(wallet)
   const { cluster } = useAppCluster()
+  const queryClient = useQueryClient()
   const balance = useQuery({
     enabled: Boolean(signer.address),
     queryFn: () => getSolBalance(signer.address!, cluster.url),
@@ -448,9 +451,24 @@ export function SendScreen() {
           walletMaySend: wallet.chain === cluster.id,
         },
       )
+      setNote({ signature, text: 'Sent. Waiting for Solana to confirm...', tone: 'info' })
+      const confirmation = await waitForConfirmation(signature, cluster.url)
+      if (confirmation.state === 'failed') {
+        logEvent('error', 'Transfer failed', confirmation.reason)
+        setNote({ signature, text: confirmation.reason.replace('The swap', 'The transfer'), tone: 'error' })
+        return
+      }
       logEvent('transfer', `Sent ${sol} SOL`, `to ${shortAddress(recipient)} on ${cluster.label ?? cluster.id}`)
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined)
-      setNote({ signature, text: `Sent ${sol} SOL. It confirms in a few seconds.`, tone: 'ok' })
+      setNote({
+        signature,
+        text:
+          confirmation.state === 'confirmed'
+            ? `Sent ${sol} SOL. Solana confirmed it.`
+            : `Sent ${sol} SOL. It confirms in a few seconds.`,
+        tone: 'ok',
+      })
+      refreshWalletViews(queryClient)
     } catch (error) {
       const { kind, message } = describeError(error, 'The transfer did not go through. Nothing left your wallet.')
       if (kind === 'cancelled' || kind === 'declined') {

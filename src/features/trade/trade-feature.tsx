@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
 import { type Href, useRouter } from 'expo-router'
 import * as Haptics from 'expo-haptics'
@@ -15,6 +15,7 @@ import { openLink, ScanUiDivider, ScanUiSection, ScanUiStatRow } from '@/feature
 import { MONO, NUMERIC } from '@/features/scan/ui/scan-ui-tokens'
 import { logEvent } from '@/features/settings/data-access/app-store'
 import { describeError, errorForLog, friendlyError, PlainError } from '@/features/shell/data-access/friendly-error'
+import { refreshWalletViews } from '@/features/wallet/data-access/wallet-chain'
 import { signAndSendWithWallet, useSigningWallet } from '@/features/wallet/data-access/wallet-session'
 import { useTheme } from '@/features/shell/data-access/use-theme'
 import { TokenLogo } from '@/features/shell/ui/token-logo'
@@ -81,6 +82,7 @@ export function TradeFeature({ initialSide = 'buy', mint }: { mint: string; init
   const [status, setStatus] = useState<{ tone: 'error' | 'ok' | 'info'; text: string; signature?: string } | null>(null)
   const [busy, setBusy] = useState(false)
   const [done, setDone] = useState<SwapDone | null>(null)
+  const queryClient = useQueryClient()
   const router = useRouter()
   const debounced = useDebounced(amount, 450)
   // The result of a swap shows under the button; the screen scrolls to it so it is never missed.
@@ -186,7 +188,9 @@ export function TradeFeature({ initialSide = 'buy', mint }: { mint: string; init
         tone: 'ok',
       })
       setDone({ confirmed, got: gotText, paid: paidText, side, signature, symbol: t.symbol })
-      void balance.refetch()
+      // The wallet tab, X-ray and both balance lines here read Solana again, so the new token and the lower SOL
+      // show at once.
+      refreshWalletViews(queryClient)
     } catch (error) {
       const described = describeError(error, 'The swap did not go through. Nothing left your wallet.')
       const { kind } = described
