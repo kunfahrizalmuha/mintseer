@@ -161,7 +161,10 @@ pools, price impact of a buy, swap price versus market, trading activity, buyers
 trading, big holders, creator's share, holders joining or leaving, real token or copycat, trust score, token age,
 listed on CoinGecko, website and socials. A failed check adds its weight to the score, a caution adds a third, a check
 without data adds nothing and is shown as "No data". Mint and freeze authority and Token-2022 extensions are read
-straight from the mint account on Solana; CoinGecko's flags are used when that read fails.
+straight from the mint account on Solana; CoinGecko's flags are used when that read fails. A power held by a
+program-derived address (only a program's own rules can use it, as with SKR staking rewards or liquid staking
+tokens) is a caution, not a failure; one held by an ordinary wallet key fails. The big holders check counts program
+accounts (pools, staking and shared vaults) apart from personal wallets and judges the personal share.
 
 ## How the CoinGecko API is used
 

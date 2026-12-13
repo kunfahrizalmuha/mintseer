@@ -5,11 +5,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mintseer: check a Solana token before you buy it</title>
-<meta name="description" content="Mintseer is an open-source Android app for Solana Seeker. It runs 19 safety checks on any Solana token and explains each one in plain words. Your own wallet app signs every transaction.">
+<meta name="description" content="Mintseer is a free, open-source Android app made for the Solana Seeker. Paste any Solana token and it runs 19 safety checks, then tells you in plain words whether it looks safe. It never holds your money or keys.">
 <meta name="theme-color" content="#0B0C0F">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Mintseer: check a Solana token before you buy it">
-<meta property="og:description" content="19 safety checks in plain words. Android app for Solana Seeker, open source.">
+<meta property="og:description" content="Check a Solana token before you buy it: 19 safety checks in plain words. Free Android app, made for the Solana Seeker.">
 <meta property="og:image" content="https://kunfahrizalmuha.github.io/mintseer/og.png">
 <meta property="og:url" content="https://kunfahrizalmuha.github.io/mintseer/">
 <meta name="twitter:card" content="summary_large_image">
@@ -123,9 +123,15 @@ section[id] { scroll-margin-top: 76px; }
 .dots button[aria-current="true"]::before { width: 22px; background: var(--fog); }
 @media (max-width: 420px) { .carousel-bar { gap: 4px; } .dots button { width: 20px; } }
 @media (max-width: 900px) {
-  .hero { grid-template-columns: 1fr; gap: 36px; padding-block: 28px 28px; min-height: 0; align-content: start; }
-  .hero .phone { width: min(260px, 100%); }
+  .hero { grid-template-columns: 1fr; gap: 28px; padding-block: 28px 20px; min-height: 0; align-content: start; }
+  .hero .phone { width: min(220px, 64%); }
 }
+.install-note { margin-top: 14px; font-size: 15px; color: var(--slate); max-width: 52ch; }
+.install-note a, .install-note strong { color: var(--fog); }
+.install-note.first { margin-top: 8px; }
+.copy-btn { display: none; align-items: center; gap: 8px; margin-top: 10px; min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--raised); color: var(--fog); font: 600 15px/1 Onest, system-ui, sans-serif; cursor: pointer; }
+.copy-btn:hover { background: #262A32; }
+.js .copy-btn { display: inline-flex; }
 
 /* Sections */
 section { padding-block: 88px; border-top: 1px solid #16181D; }
@@ -189,7 +195,14 @@ section { padding-block: 88px; border-top: 1px solid #16181D; }
 .video-note a { color: var(--fog); }
 @media (max-width: 640px) { .video .play { width: 64px; height: 64px; } }
 .tour { display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px 24px; margin-top: 44px; }
-@media (max-width: 800px) { .tour { grid-template-columns: 1fr; max-width: 360px; margin-inline: auto; } }
+.swipe-hint { display: none; }
+/* Phones: the recordings become one row you swipe, with the next one peeking in, instead of a 4,000 px stack. */
+@media (max-width: 800px) {
+  .tour { display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; margin-inline: -20px; padding: 0 20px 8px; scroll-padding-inline: 20px; scrollbar-width: none; }
+  .tour::-webkit-scrollbar { display: none; }
+  .tour figure { flex: 0 0 min(76%, 300px); scroll-snap-align: start; }
+  .swipe-hint { display: flex; align-items: center; gap: 8px; margin-top: 16px; color: var(--slate); font-size: 15px; }
+}
 .tour figure { margin: 0; }
 .tour img { width: 100%; border-radius: 24px; border: 1px solid var(--border); background: var(--surface); }
 .tour figcaption { margin-top: 14px; }
@@ -206,12 +219,9 @@ section { padding-block: 88px; border-top: 1px solid #16181D; }
 @media (max-width: 800px) { .trust { grid-template-columns: 1fr; } }
 .trust .item { background: var(--surface); border-radius: 24px; padding: 24px; }
 .trust .item p { margin-top: 8px; color: var(--slate); font-size: 16px; }
-.verify { margin-top: 16px; background: var(--surface); border-radius: 24px; padding: 24px; }
-.verify p { color: var(--slate); font-size: 16px; margin-top: 8px; }
 code, pre { font-family: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace; font-size: 14px; }
 pre { margin: 14px 0 0; background: var(--ink); border: 1px solid var(--border); border-radius: 16px; padding: 16px; overflow-x: auto; line-height: 1.55; color: var(--fog); }
 .fp { white-space: pre-wrap; word-break: break-all; color: var(--fog); }
-.verify pre { white-space: pre-wrap; word-break: break-word; }
 
 /* Data */
 .data { display: grid; grid-template-columns: .9fr 1.1fr; gap: 56px; align-items: start; }
@@ -223,6 +233,10 @@ pre { margin: 14px 0 0; background: var(--ink); border: 1px solid var(--border);
 .endpoints code { color: var(--slate); font-size: 13px; word-break: break-word; }
 @media (max-width: 560px) { .endpoints li { grid-template-columns: 1fr; gap: 4px; } }
 
+/* Grid children may shrink below their content; long code lines scroll inside their own box instead of
+   widening the page on phones. */
+.get > *, .trust > *, .row > *, .data > *, .assay > *, .groups > *, .faq > * { min-width: 0; }
+
 /* Get it */
 .get { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 44px; }
 @media (max-width: 860px) { .get { grid-template-columns: 1fr; } }
@@ -230,6 +244,38 @@ pre { margin: 14px 0 0; background: var(--ink); border: 1px solid var(--border);
 .get ol { margin: 16px 0 0; padding-left: 20px; display: grid; gap: 10px; color: var(--slate); }
 .get ol li::marker { color: var(--fog); font-weight: 600; }
 .get .actions { margin-top: 24px; }
+.get .item.wide { grid-column: 1 / -1; }
+.get ol strong { color: var(--fog); font-weight: 600; }
+
+/* Folded extras (advanced verification, building from source): open only when asked for. */
+.fold { margin-top: 16px; background: var(--surface); border-radius: 24px; }
+.fold > summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 64px; padding: 16px 24px; font-weight: 600; font-size: 17px; }
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > summary .chev { flex: none; transition: transform .2s var(--ease); color: var(--slate); }
+.fold[open] > summary .chev { transform: rotate(180deg); }
+.fold > summary small { display: block; font-weight: 400; color: var(--slate); font-size: 15px; margin-top: 2px; }
+.fold .body { padding: 0 24px 24px; }
+.fold .body p { color: var(--slate); font-size: 16px; margin-top: 8px; }
+
+/* Verdict words: colour, shape and word together, never colour alone. */
+.verdicts { list-style: none; margin: 32px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+@media (max-width: 900px) { .verdicts { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 480px) { .verdicts { grid-template-columns: 1fr; } }
+.verdicts li { background: var(--surface); border-radius: 20px; padding: 16px 18px; }
+.verdicts b { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; }
+.verdicts span { display: block; margin-top: 6px; color: var(--slate); font-size: 15px; }
+.verdict-note { margin-top: 14px; color: var(--slate); font-size: 15px; }
+
+/* Questions people ask before installing. */
+.faq { margin-top: 36px; display: grid; gap: 12px; }
+.faq details { background: var(--surface); border-radius: 20px; }
+.faq summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 60px; padding: 14px 22px; font-weight: 600; font-size: 17px; }
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary .chev { flex: none; color: var(--slate); transition: transform .2s var(--ease); }
+.faq details[open] summary .chev { transform: rotate(180deg); }
+.faq details p { padding: 0 22px 20px; color: var(--slate); font-size: 16px; max-width: 70ch; }
+.faq details p + p { margin-top: -8px; }
+.faq a { color: var(--fog); }
 
 footer { border-top: 1px solid #16181D; padding-block: 48px 64px; color: var(--slate); font-size: 15px; }
 .foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 32px; }
@@ -249,29 +295,26 @@ footer { border-top: 1px solid #16181D; padding-block: 48px 64px; color: var(--s
       mintseer
     </a>
     <nav class="nav" aria-label="Main">
-      <a href="#checks">Checks</a>
+      <a href="#how">How it works</a>
       <a href="#features">Features</a>
-      <a href="#demo">Demo</a>
-      <a href="#tour">Tour</a>
-      <a href="#security">Security</a>
-      <a href="#data">Data</a>
-      <a href="#get">Download</a>
-      <a href="https://github.com/kunfahrizalmuha/mintseer">Source</a>
+      <a href="#security">Safety</a>
+      <a href="#faq">FAQ</a>
+      <a href="https://github.com/kunfahrizalmuha/mintseer">GitHub</a>
     </nav>
     <div class="bar-end">
-      <a class="btn btn-primary" href="https://github.com/kunfahrizalmuha/mintseer/releases/latest/download/Mintseer.apk">Download APK</a>
+      <a class="btn btn-primary" href="https://github.com/kunfahrizalmuha/mintseer/releases/latest/download/Mintseer.apk">Download</a>
       <details class="menu">
         <summary aria-label="Menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></summary>
         <nav class="menu-list" aria-label="Sections">
-      <a href="#checks">Checks</a>
-      <a href="#features">Features</a>
-      <a href="#demo">Demo</a>
-      <a href="#tour">Tour</a>
-      <a href="#security">Security</a>
-      <a href="#data">Data</a>
-      <a href="#get">Download</a>
-          <a href="https://github.com/kunfahrizalmuha/mintseer">Source code</a>
-          <a href="https://github.com/kunfahrizalmuha/mintseer/releases">All releases</a>
+          <a href="#how">How it works</a>
+          <a href="#checks">The 19 checks</a>
+          <a href="#features">Features</a>
+          <a href="#demo">Demo video</a>
+          <a href="#security">Safety</a>
+          <a href="#data">CoinGecko data</a>
+          <a href="#faq">Questions</a>
+          <a href="#get">Download and install</a>
+          <a href="https://github.com/kunfahrizalmuha/mintseer">Source code on GitHub</a>
         </nav>
       </details>
     </div>
@@ -285,16 +328,17 @@ footer { border-top: 1px solid #16181D; padding-block: 48px 64px; color: var(--s
         <div class="wrap hero">
           <div>
             <h1>Check a Solana token before you buy it.</h1>
-            <p class="lede">Mintseer is an Android app for the <strong>Solana Seeker</strong>. Paste a token address or scan its QR code, and it runs <strong>19 safety checks</strong>, each explained in one plain sentence. Your own wallet app signs. Mintseer never holds a key.</p>
+            <p class="lede">A free Android app, made for the <strong>Solana Seeker</strong> phone and working on any Android phone. Paste a token's address or scan its QR code: Mintseer runs <strong>19 safety checks</strong> and tells you in plain words whether it looks safe. It never holds your money or your keys.</p>
             <div class="actions">
-            <a class="btn btn-primary" href="https://github.com/kunfahrizalmuha/mintseer/releases/latest/download/Mintseer.apk"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>Download the APK</a>
+            <a class="btn btn-primary" href="https://github.com/kunfahrizalmuha/mintseer/releases/latest/download/Mintseer.apk"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>Download for Android</a>
             <a class="btn btn-raised" href="#demo"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>Watch the demo</a>
             </div>
-          <ul class="facts" aria-label="Release facts">
-            <li>Version 1.3.3</li>
+          <p class="install-note">Installed from GitHub, not Google Play, so Android asks once to allow the install. <a href="#get">How to install</a></p>
+          <ul class="facts" aria-label="About this download">
+            <li>Free, no account</li>
             <li>Android 7 or newer</li>
             <li>93 MB</li>
-            <li>Apache 2.0</li>
+            <li>Version 1.3.4</li>
           </ul>
           </div>
           <img class="phone" src="screens/report.webp" width="540" height="1133" fetchpriority="high" alt="Mintseer's check of Jupiter: Looks OK, low risk, score 15 of 100, with jump buttons and a price chart.">
@@ -306,7 +350,7 @@ footer { border-top: 1px solid #16181D; padding-block: 48px 64px; color: var(--s
             <p class="slide-title">Alerts and widgets that are yours.</p>
             <p class="lede">Watch a token and set your own alerts: <strong>price and market cap targets</strong>, moves of 5 to 50%, and regular price updates. Nine home screen widgets keep it in sight.</p>
             <div class="actions">
-            <a class="btn btn-primary" href="#tour">See it work</a>
+            <a class="btn btn-primary" href="#how">See it work</a>
             <a class="btn btn-raised" href="#features">All features</a>
             </div>
           </div>
@@ -316,8 +360,8 @@ footer { border-top: 1px solid #16181D; padding-block: 48px 64px; color: var(--s
       <li class="slide" id="slide-3" aria-label="3 of 6">
         <div class="wrap hero">
           <div>
-            <p class="slide-title">Use Solana dApps without leaving the app.</p>
-            <p class="lede">The browser checks every address and warns about lookalike sites. Pick <strong>Mintseer</strong> in a site's wallet list, and Seed Vault, Phantom or Solflare opens to approve.</p>
+            <p class="slide-title">Open Solana apps like Jupiter inside Mintseer.</p>
+            <p class="lede">The built-in browser warns you about fake copies of a site. When a site asks you to connect, pick <strong>Mintseer</strong> in its list, and your own wallet app (Seed Vault, Phantom or Solflare) opens to approve.</p>
             <div class="actions">
             <a class="btn btn-primary" href="#features">How the browser works</a>
             <a class="btn btn-raised" href="#security">Security</a>
@@ -333,7 +377,7 @@ footer { border-top: 1px solid #16181D; padding-block: 48px 64px; color: var(--s
             <p class="lede">A seven-step tour with recordings of the real app. If the phone has no wallet yet, a guide helps you <strong>install one and create it</strong> in three steps.</p>
             <div class="actions">
             <a class="btn btn-primary" href="#get">How to install</a>
-            <a class="btn btn-raised" href="#tour">Watch the recordings</a>
+            <a class="btn btn-raised" href="#how">Watch the recordings</a>
             </div>
           </div>
           <img class="phone" src="screens/wallet-help.webp" width="540" height="1133" loading="lazy" alt="A guide to install Phantom, Solflare or Backpack and create a wallet in three steps.">
@@ -343,7 +387,7 @@ footer { border-top: 1px solid #16181D; padding-block: 48px 64px; color: var(--s
         <div class="wrap hero">
           <div>
             <p class="slide-title">CoinGecko data on every screen.</p>
-            <p class="lede">Token security, pools, trades, holders and price history, plus trending tokens, tokenized stocks and news. <strong>No API key ships in the app.</strong></p>
+            <p class="lede">Token security, pools, trades, holders and price history, plus trending tokens, tokenized stocks and news. <strong>The data key stays on Mintseer's server, never in the app.</strong></p>
             <div class="actions">
             <a class="btn btn-primary" href="#data">What data it uses</a>
             <a class="btn btn-raised" href="#checks">The 19 checks</a>
@@ -356,7 +400,7 @@ footer { border-top: 1px solid #16181D; padding-block: 48px 64px; color: var(--s
         <div class="wrap hero">
           <div>
             <p class="slide-title">Your keys never touch Mintseer.</p>
-            <p class="lede">Every signature happens in your wallet. Before it opens, Mintseer checks the swap and the address, and Connected apps shows <strong>which wallet each site uses</strong>.</p>
+            <p class="lede">Every payment and signature is approved in your own wallet app. Before it opens, Mintseer checks the swap and the address, and Connected apps shows <strong>which wallet each site uses</strong>.</p>
             <div class="actions">
             <a class="btn btn-primary" href="#security">Read the security notes</a>
             <a class="btn btn-raised" href="https://github.com/kunfahrizalmuha/mintseer/blob/main/SECURITY.md">Report a problem</a>
@@ -374,12 +418,55 @@ footer { border-top: 1px solid #16181D; padding-block: 48px 64px; color: var(--s
     </div>
   </section>
 
+  <section id="how" aria-labelledby="how-title">
+    <div class="wrap">
+      <div class="intro">
+        <h2 id="how-title">How it works</h2>
+        <p>Short recordings of the real app, the same ones it shows you on first launch. Most people start with the first one: paste a token, read the answer.</p>
+      </div>
+      <div class="tour">
+        <figure>
+          <img src="gifs/check.gif" width="330" height="440" loading="lazy" alt="Screen recording: a token address is pasted and the check runs.">
+          <figcaption><strong>1. Check any token</strong><span>Paste its address or scan its QR code. The answer takes a few seconds.</span></figcaption>
+        </figure>
+        <figure>
+          <img src="gifs/watch.gif" width="330" height="440" loading="lazy" alt="Screen recording: watching a token, setting its alerts and adding home screen widgets.">
+          <figcaption><strong>2. Watch it</strong><span>Get a notification when the price hits your target or something changes, and see it on your home screen.</span></figcaption>
+        </figure>
+        <figure>
+          <img src="gifs/browser.gif" width="330" height="440" loading="lazy" alt="Screen recording: Jupiter in the Mintseer browser, connecting through the Mintseer wallet.">
+          <figcaption><strong>3. Use Solana apps safely</strong><span>Open sites like Jupiter inside Mintseer. Pick Mintseer in the site's wallet list and approve in your own wallet.</span></figcaption>
+        </figure>
+        <figure>
+          <img src="gifs/copy.gif" width="330" height="440" loading="lazy" alt="Screen recording: the busiest traders, a followed trader with Copy buttons, and the swap a copy opens.">
+          <figcaption><strong>4. Follow other traders</strong><span>A notification when a wallet you follow buys or sells, and a Copy button that opens the same token. You choose the amount; your wallet approves.</span></figcaption>
+        </figure>
+        <figure>
+          <img src="gifs/xray.gif" width="330" height="440" loading="lazy" alt="Screen recording: choosing a wallet to X-ray and reading its value, profit and holdings.">
+          <figcaption><strong>5. X-ray any wallet</strong><span>What a wallet holds, how much it made or lost, and which of its tokens are hard to sell.</span></figcaption>
+        </figure>
+        <figure>
+          <img src="gifs/wallet.gif" width="330" height="440" loading="lazy" alt="Screen recording: connecting a wallet in Mintseer.">
+          <figcaption><strong>6. Connect your wallet</strong><span>Only needed to buy, sell or send. Seed Vault on a Seeker, Phantom or Solflare; your keys stay there.</span></figcaption>
+        </figure>
+      </div>
+      <p class="swipe-hint"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>Swipe sideways for all six</p>
+    </div>
+  </section>
+
   <section id="checks" aria-labelledby="checks-title">
     <div class="wrap">
       <div class="intro">
         <h2 id="checks-title">Nineteen checks, one answer you can act on</h2>
-        <p>Every check reads live data from Solana, CoinGecko and Jupiter, then says what it found in a sentence. The result is one word: Looks OK, Be careful, Risky or Avoid. A checked token wears its result as a ring around its logo, wherever it appears in the app.</p>
+        <p>Every check reads live data from Solana, CoinGecko and Jupiter, then says what it found in one sentence. All 19 add up to a risk score from 0 to 100 and one word you can act on. A checked token wears its result as a ring around its logo, wherever it appears in the app.</p>
       </div>
+      <ul class="verdicts" aria-label="What the four answers mean">
+        <li><b><svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="#34D399"/><path d="M6 10.4l2.6 2.6L14 7.6" stroke="#0B0C0F" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Looks OK</b><span>No serious problem found. Risk under 20.</span></li>
+        <li><b><svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="#FBBF24"/><path d="M10 5.5v5.5M10 14v.1" stroke="#0B0C0F" stroke-width="2.2" stroke-linecap="round"/></svg>Be careful</b><span>Some checks need a look before you buy. Risk 20 to 44.</span></li>
+        <li><b><svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.2l8.4 15H1.6z" fill="#F87171" stroke="#F87171" stroke-width="1.2" stroke-linejoin="round"/><path d="M10 7.5v4.2M10 14.4v.1" stroke="#0B0C0F" stroke-width="2" stroke-linecap="round"/></svg>Risky</b><span>Real problems. Risk 45 to 69, or a key check failed, like not being able to sell.</span></li>
+        <li><b><svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="#F87171"/><path d="M7 7l6 6M13 7l-6 6" stroke="#0B0C0F" stroke-width="2" stroke-linecap="round"/></svg>Avoid</b><span>Problems that can cost you your money. Risk 70 or more.</span></li>
+      </ul>
+      <p class="verdict-note">This is information, not financial advice. A token that looks OK can still lose value.</p>
       <div class="assay">
         <figure style="margin:0">
           <div class="ring">
@@ -470,11 +557,11 @@ footer { border-top: 1px solid #16181D; padding-block: 48px 64px; color: var(--s
     <div class="wrap">
       <div class="row">
         <div class="copy">
-          <h2 id="features-title">Use Solana dApps without leaving the app</h2>
-          <p>The built-in browser compares every address with the official one and gives lookalike sites a red warning before you connect. Each page also sees a wallet called Mintseer. Pick it, and your own wallet app opens to approve: Seed Vault on a Seeker, or Phantom and Solflare.</p>
+          <h2 id="features-title">Use Solana apps safely, inside Mintseer</h2>
+          <p>Solana apps and websites (often called dApps) like Jupiter and Raydium open in Mintseer's built-in browser. It compares every address with the official one and shows a red warning on fake copies. When a site asks you to connect a wallet, pick Mintseer in its list: your own wallet app opens and asks you to approve.</p>
           <ul class="points">
-            <li><svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="#3D8BFF"/><path d="M6 10.4l2.6 2.6L14 7.6" stroke="#0B0C0F" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><div>Works with Jupiter, Raydium and other dApps that support Wallet Standard. <span>Every request is shown in your wallet before anything is signed.</span></div></li>
-            <li><svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="#3D8BFF"/><path d="M6 10.4l2.6 2.6L14 7.6" stroke="#0B0C0F" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><div>A wallet button that would open a download page opens the wallet app instead. <span>Or the same page opens in that wallet's own browser.</span></div></li>
+            <li><svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="#3D8BFF"/><path d="M6 10.4l2.6 2.6L14 7.6" stroke="#0B0C0F" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><div>Works with Jupiter, Raydium and other Solana apps. <span>Your wallet app shows every request before anything is signed.</span></div></li>
+            <li><svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="#3D8BFF"/><path d="M6 10.4l2.6 2.6L14 7.6" stroke="#0B0C0F" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><div>A site's "get this wallet" button opens your wallet app instead of a download page. <span>Or the same site opens in that wallet's own browser.</span></div></li>
           </ul>
         </div>
         <div class="shots">
@@ -492,8 +579,8 @@ footer { border-top: 1px solid #16181D; padding-block: 48px 64px; color: var(--s
       <div class="row">
         <div class="shots">
           <figure>
-            <img src="screens/scan-home.webp" width="540" height="1133" loading="lazy" alt="Mintseer's Scan home with a token address field, Scan QR, Trending and Watchlist shortcuts, and recent checks.">
-            <figcaption>Scan home</figcaption>
+            <img src="screens/widgets.webp" width="540" height="1133" loading="lazy" alt="Token grid, biggest movers and token strip widgets on an Android home screen.">
+            <figcaption>Home screen widgets</figcaption>
           </figure>
           <figure>
             <img src="screens/explore.webp" width="540" height="1133" loading="lazy" alt="Explore with trending Solana tokens, buyers in the last hour, prices and risk flags.">
@@ -502,13 +589,13 @@ footer { border-top: 1px solid #16181D; padding-block: 48px 64px; color: var(--s
         </div>
         <div class="copy">
           <h2>Find tokens, then keep watching them</h2>
-          <p>Explore shows what Solana traders are buying right now, with a risk flag on every row. Watch a token and Mintseer re-reads its price, market cap, pool money and mint and freeze authority in the background, so you hear about a change before you open the app.</p>
+          <p>Explore shows what Solana traders are buying right now, with a risk flag on every row. Watch a token and Mintseer keeps checking it in the background: its price, its market cap, the money in its trading pools, and whether its maker can print or freeze tokens. You hear about a change before you open the app.</p>
           <ul class="more" style="grid-template-columns:1fr; margin-top:28px">
-            <li><strong>Alerts</strong><span>Your own price and market cap targets per token, plus moves, pool drains and minting or freezing switched back on. Local notifications from a background check that Android runs about every 15 minutes at best.</span></li>
+            <li><strong>Alerts</strong><span>Your own price and market cap targets per token, big moves, money leaving its pools, and printing or freezing switched back on. Android runs the check about every 15 minutes at most and decides the exact time.</span></li>
             <li><strong>Home screen widgets</strong><span>Nine designs, all with token logos, most with a 24 hour chart and market cap.</span></li>
-            <li><strong>Wallet X-ray</strong><span>Value, profit and risk of your wallet or any other address.</span></li>
+            <li><strong>Wallet X-ray</strong><span>What any wallet holds, how much it made or lost, and how much sits in tokens that are hard to sell.</span></li>
             <li><strong>Copy traders</strong><span>Follow a wallet and get an alert when it trades. Copy opens a buy or sell of the same token; you pick the amount and your wallet approves it.</span></li>
-            <li><strong>Swap</strong><span>Buy or sell through Jupiter, signed in your wallet.</span></li>
+            <li><strong>Buy and sell</strong><span>Swaps through Jupiter. Mintseer checks your balance first and your wallet app approves. Mintseer adds no fee; you pay the normal Solana network fee.</span></li>
           </ul>
         </div>
       </div>
@@ -529,46 +616,6 @@ footer { border-top: 1px solid #16181D; padding-block: 48px 64px; color: var(--s
     </div>
   </section>
 
-  <section id="tour" aria-labelledby="tour-title">
-    <div class="wrap">
-      <div class="intro">
-        <h2 id="tour-title">See it work</h2>
-        <p>Short recordings of the real app, the same ones its built-in tour shows a first-time user.</p>
-      </div>
-      <div class="tour">
-        <figure>
-          <img src="gifs/check.gif" width="330" height="440" loading="lazy" alt="Screen recording: a token address is pasted and the check runs.">
-          <figcaption><strong>Check any token</strong><span>Paste an address or scan a QR code. The answer takes a few seconds.</span></figcaption>
-        </figure>
-        <figure>
-          <img src="gifs/watch.gif" width="330" height="440" loading="lazy" alt="Screen recording: watching a token, setting its alerts and adding home screen widgets.">
-          <figcaption><strong>Watch it your way</strong><span>Price and market cap targets, move alerts, regular updates, and nine widgets.</span></figcaption>
-        </figure>
-        <figure>
-          <img src="gifs/browser.gif" width="330" height="440" loading="lazy" alt="Screen recording: Jupiter in the Mintseer browser, connecting through the Mintseer wallet.">
-          <figcaption><strong>Use dApps safely</strong><span>Pick Mintseer in a site's wallet list and approve in your own wallet.</span></figcaption>
-        </figure>
-        <figure>
-          <img src="gifs/copy.gif" width="330" height="440" loading="lazy" alt="Screen recording: the busiest traders, a followed trader with Copy buttons, and the swap a copy opens.">
-          <figcaption><strong>Follow and copy traders</strong><span>An alert when a wallet you follow trades, and a Copy button that opens the same token to buy or sell. Your wallet approves each copy.</span></figcaption>
-        </figure>
-        <figure>
-          <img src="gifs/xray.gif" width="330" height="440" loading="lazy" alt="Screen recording: choosing a wallet to X-ray and reading its value, profit and holdings.">
-          <figcaption><strong>X-ray any wallet</strong><span>Value, profit, risky holdings and recent trades of your wallet or any address.</span></figcaption>
-        </figure>
-        <figure>
-          <img src="gifs/wallet.gif" width="330" height="440" loading="lazy" alt="Screen recording: connecting a wallet in Mintseer.">
-          <figcaption><strong>Connect your wallet</strong><span>Seed Vault on a Seeker, Phantom or Solflare. Your keys stay there.</span></figcaption>
-        </figure>
-      </div>
-      <div class="gallery">
-        <figure><img src="screens/alerts.webp" width="540" height="1133" loading="lazy" alt="The alert editor for one token."><figcaption>Alerts per token</figcaption></figure>
-        <figure><img src="screens/widgets.webp" width="540" height="1133" loading="lazy" alt="Token grid, biggest movers and token strip widgets on a home screen."><figcaption>Home screen widgets</figcaption></figure>
-        <figure><img src="screens/copy-traders.webp" width="540" height="1133" loading="lazy" alt="A followed trader with recent trades and a Copy button on each."><figcaption>Copy traders</figcaption></figure>
-        <figure><img src="screens/xray.webp" width="540" height="1133" loading="lazy" alt="Wallet X-ray of a wallet: total value, profit, value at risk and holdings."><figcaption>Wallet X-ray</figcaption></figure>
-      </div>
-    </div>
-  </section>
 
   <section id="security" aria-labelledby="security-title">
     <div class="wrap">
@@ -578,29 +625,31 @@ footer { border-top: 1px solid #16181D; padding-block: 48px 64px; color: var(--s
       </div>
       <div class="trust">
         <div class="item">
-          <h3>Signing stays in your wallet</h3>
-          <p>Swaps, transfers and dApp requests go to your wallet app through Mobile Wallet Adapter. You approve or reject each one there.</p>
+          <h3>Nothing moves without your wallet</h3>
+          <p>Swaps, transfers and website requests open your own wallet app (Phantom, Solflare or the Seeker's Seed Vault) through Solana's Mobile Wallet Adapter. You approve or reject each one there.</p>
         </div>
         <div class="item">
-          <h3>The API key stays on the server</h3>
-          <p>CoinGecko and Jupiter calls go through a small proxy that holds the key and answers only an allowlist of paths and RPC methods; its only writes are building a Jupiter swap and forwarding transactions your wallet signed. The key is not in the app.</p>
+          <h3>No secret keys in the app</h3>
+          <p>Market data comes through Mintseer's own small server, which holds the CoinGecko key. It answers only a fixed list of requests, and the only things it passes on are swaps built by Jupiter and transactions your wallet already signed.</p>
         </div>
         <div class="item">
           <h3>No tracking</h3>
-          <p>No analytics, ads or crash reporters are built in. Your watchlist, history and settings stay on the phone. The proxy keeps Cloudflare's standard request logs.</p>
+          <p>No analytics, ads or crash reporters are built in. Your watchlist, history and settings stay on the phone. Mintseer's server keeps Cloudflare's standard request logs.</p>
         </div>
         <div class="item">
           <h3>Open source</h3>
           <p>Every line of the app and the proxy is in the repository under Apache 2.0. You can read it, and build the APK yourself.</p>
         </div>
       </div>
-      <div class="verify">
-        <h3>Check that your APK is the real one</h3>
-        <p>Release APKs are signed with the Mintseer key. Its SHA-256 certificate fingerprint is:</p>
-        <pre class="fp">67:94:C5:34:73:76:8D:0F:57:DE:D8:5E:D7:3C:88:F9:34:7E:4B:04:75:A8:3F:81:AC:C6:3C:8E:21:40:D1:4A</pre>
-        <p>Compare it with the output of the Android SDK's <code>apksigner</code>:</p>
-        <pre>apksigner verify --print-certs Mintseer.apk</pre>
-      </div>
+      <details class="fold">
+        <summary><span>For advanced users: check that your download is the real one<small>Compare the file's signing fingerprint with this one.</small></span><svg class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+        <div class="body">
+          <p>Every release is signed with the Mintseer key. Its SHA-256 certificate fingerprint is:</p>
+          <pre class="fp">67:94:C5:34:73:76:8D:0F:57:DE:D8:5E:D7:3C:88:F9:34:7E:4B:04:75:A8:3F:81:AC:C6:3C:8E:21:40:D1:4A</pre>
+          <p>On a computer with the Android SDK, this command prints it for the file you downloaded:</p>
+          <pre>apksigner verify --print-certs Mintseer.apk</pre>
+        </div>
+      </details>
     </div>
   </section>
 
@@ -608,7 +657,7 @@ footer { border-top: 1px solid #16181D; padding-block: 48px 64px; color: var(--s
     <div class="wrap data">
       <div class="intro">
         <h2 id="data-title">Built on CoinGecko data</h2>
-        <p>Prices, pools, trades, holders and security flags come from the CoinGecko API, credited on every screen that shows them. Swap routes come from Jupiter, and mint rules are read straight from Solana.</p>
+        <p>Prices, pools, trades, holders and security flags come from the CoinGecko API, credited on every screen that shows them. Swap routes come from Jupiter, and a token's own rules are read straight from Solana. The endpoint list is for developers and judges.</p>
         <p><a href="https://github.com/kunfahrizalmuha/mintseer#how-the-coingecko-api-is-used">Every endpoint the app uses</a></p>
       </div>
       <ul class="endpoints">
@@ -621,39 +670,98 @@ footer { border-top: 1px solid #16181D; padding-block: 48px 64px; color: var(--s
     </div>
   </section>
 
+  <section id="faq" aria-labelledby="faq-title">
+    <div class="wrap">
+      <div class="intro">
+        <h2 id="faq-title">Questions people ask first</h2>
+        <p>Tap a question to read the answer.</p>
+      </div>
+      <div class="faq">
+        <details>
+          <summary>Is Mintseer free?<svg class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+          <p>Yes. No account, no ads and no subscription. The code is open source under the Apache 2.0 license.</p>
+        </details>
+        <details>
+          <summary>Do I need a Solana Seeker phone?<svg class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+          <p>No. Mintseer is made for the Seeker and works on any phone with Android 7 or newer. On a Seeker it can also show your .skr name, and a Seeker verified badge when your connected wallet holds the Seeker Genesis Token. There is no iPhone version.</p>
+        </details>
+        <details>
+          <summary>Do I need a crypto wallet?<svg class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+          <p>Not to check, explore or watch tokens. You need a Solana wallet app only to buy, sell or send. If your phone has none, Mintseer shows you how to install Phantom, Solflare or Backpack and create a wallet.</p>
+        </details>
+        <details>
+          <summary>Can Mintseer take my money?<svg class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+          <p>No. Mintseer never holds your keys or your funds. Every swap or transfer opens your own wallet app, which shows what will happen, and nothing moves until you approve it there.</p>
+        </details>
+        <details>
+          <summary>Why is it not on Google Play, and is it safe to install?<svg class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+          <p>Mintseer is published on GitHub for now, so Android asks you once to allow your browser to install it. Every release is built from the public code and signed with the same Mintseer key; Android only accepts an update signed with that key. Mintseer never asks for a password, a recovery phrase or a private key. Any app or site that asks for your recovery phrase is a scam.</p>
+        </details>
+        <details>
+          <summary>Does "Looks OK" mean I should buy?<svg class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+          <p>No. It means none of the 19 checks found a serious problem at the moment you checked. Prices still move and tokens can still fail. Mintseer gives information, not financial advice.</p>
+        </details>
+        <details>
+          <summary>Does it cost anything to buy or sell?<svg class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+          <p>Mintseer adds no fee. A swap or transfer pays the normal Solana network fee, which your wallet app shows before you approve. Mintseer checks your balance first, so a swap you cannot afford stops before your wallet opens.</p>
+        </details>
+        <details>
+          <summary>What happens to my data?<svg class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+          <p>Your watchlist, history and settings stay on your phone. There are no analytics, ads or crash reporters. Requests for market data pass through Mintseer's server, which keeps Cloudflare's standard request logs.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
   <section id="get" aria-labelledby="get-title">
     <div class="wrap">
       <div class="intro">
-        <h2 id="get-title">Get Mintseer</h2>
-        <p>Install the APK from GitHub, or build it from the source.</p>
+        <h2 id="get-title">Download and install</h2>
+        <p>About two minutes on any Android phone. Free, no account.</p>
       </div>
       <div class="get">
         <div class="item">
-          <h3>Install on your phone</h3>
+          <h3>Install on your Android phone</h3>
           <ol>
-            <li>Download <code>Mintseer.apk</code> from the latest release.</li>
-            <li>Open it and allow installs from your browser when Android asks.</li>
-            <li>Open Mintseer, paste a token address, and connect your wallet when you want to trade.</li>
+            <li><strong>Download.</strong> Tap Download for Android. The file is called Mintseer.apk and is about 93 MB.</li>
+            <li><strong>Open it.</strong> Tap the finished download. If Android says installs from this source are blocked, tap Settings, turn on "Allow from this source", then go back.</li>
+            <li><strong>Install and open.</strong> Tap Install, then Open. Paste a token's address, or tap one under Try one.</li>
           </ol>
+          <p class="install-note">Later updates install the same way, over the old app; your watchlist and settings stay. Mintseer tells you when a new version is out.</p>
           <div class="actions">
-            <a class="btn btn-primary" href="https://github.com/kunfahrizalmuha/mintseer/releases/latest/download/Mintseer.apk">Download the APK</a>
-            <a class="btn btn-raised" href="https://github.com/kunfahrizalmuha/mintseer/releases">See all releases</a>
+            <a class="btn btn-primary" href="https://github.com/kunfahrizalmuha/mintseer/releases/latest/download/Mintseer.apk"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>Download for Android</a>
+            <a class="btn btn-raised" href="https://github.com/kunfahrizalmuha/mintseer/releases">All versions</a>
           </div>
         </div>
         <div class="item">
-          <h3>Build it yourself</h3>
-          <p>Needs a CoinGecko Pro API key on the Analyst plan or above, and your own deployed proxy from <code>worker/</code>.</p>
-          <pre>git clone https://github.com/kunfahrizalmuha/mintseer
-cd mintseer/worker && npm install
-npx wrangler deploy     # then: npx wrangler secret put COINGECKO_API_KEY
-cd .. && npm install
-cp .env.example .env    # EXPO_PUBLIC_API_URL = your proxy URL
-npm run android</pre>
-          <div class="actions">
-            <a class="btn btn-raised" href="https://github.com/kunfahrizalmuha/mintseer#run-it-yourself">Read the setup guide</a>
-          </div>
+          <h3>First things to try</h3>
+          <p class="install-note first">No wallet needed. Copy an address, paste it on the Scan tab, and tap Check token.</p>
+          <p class="install-note"><strong>A real token, Jupiter.</strong> Expect Looks OK:</p>
+          <pre class="fp">JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN</pre>
+          <button class="copy-btn" type="button" data-copy="JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN" aria-label="Copy the Jupiter address"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg><span>Copy address</span></button>
+          <p class="install-note"><strong>A fake copy of the Seeker token.</strong> Expect Avoid, because it is not the real SKR and nobody can sell it back:</p>
+          <pre class="fp">2Q1vCwW9hN2bcC8a8d4qhZgMyegMgZHPm2E6ivQpeyo2</pre>
+          <button class="copy-btn" type="button" data-copy="2Q1vCwW9hN2bcC8a8d4qhZgMyegMgZHPm2E6ivQpeyo2" aria-label="Copy the fake Seeker address"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg><span>Copy address</span></button>
+          <p class="install-note">The data is live, so an answer can change over time.</p>
         </div>
       </div>
+      <details class="fold">
+        <summary><span>For developers: build it yourself<small>Needs a CoinGecko Pro API key on the Analyst plan or above, and your own copy of the server.</small></span><svg class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+        <div class="body">
+          <p>The server lives in <code>worker/</code> and runs on Cloudflare. Deploy it first, then point the app at it.</p>
+          <pre>git clone https://github.com/kunfahrizalmuha/mintseer
+cd mintseer/worker && npm install
+npx wrangler deploy
+npx wrangler secret put COINGECKO_API_KEY
+cd .. && npm install
+cp .env.example .env
+# set EXPO_PUBLIC_API_URL in .env to your server's address
+npm run android</pre>
+          <div class="actions">
+            <a class="btn btn-raised" href="https://github.com/kunfahrizalmuha/mintseer#run-it-yourself">Read the full setup guide</a>
+          </div>
+        </div>
+      </details>
     </div>
   </section>
 </main>
@@ -737,6 +845,20 @@ npm run android</pre>
   window.addEventListener('resize', function () { go(index, false); });
   mark(); setPaused(paused);
 })();
+
+// Copy buttons for the sample addresses. They appear only when scripts run; the address stays selectable either way.
+document.documentElement.classList.add('js');
+document.addEventListener('click', function (e) {
+  var b = e.target.closest('.copy-btn');
+  if (!b) return;
+  var text = b.getAttribute('data-copy'), label = b.querySelector('span');
+  function done(ok) {
+    label.textContent = ok ? 'Copied' : 'Press and hold the address to copy';
+    setTimeout(function () { label.textContent = 'Copy address'; }, 2200);
+  }
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(false); });
+  else done(false);
+});
 
 // Demo video: swap the poster for the player on the first press.
 (function () {

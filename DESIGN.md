@@ -86,3 +86,9 @@ the same checks also show as the assay strip under the verdict. These are the on
 - Signature: the assay ring of a real check (JUP), drawn as static SVG beside the 19 checks it encodes. Its segments
   fade in once, in order; that is the page's only motion, and it is skipped with reduced motion.
 - Green appears only as the pass status color, never as decoration.
+- Written for people new to crypto first, judges second: five menu items (How it works, Features, Safety, FAQ,
+  GitHub), "Download for Android" rather than "APK", the four verdict words explained with colour, shape and word,
+  an FAQ of the questions people ask before installing, and install steps that explain Android's "allow from this
+  source" prompt. Developer detail (signing fingerprint, build from source) sits in folded sections.
+- Phones: no horizontal scroll at 320 px (grid children use `min-width: 0`, code scrolls inside its box), and the six
+  recordings become one swipe row with the next card peeking in.

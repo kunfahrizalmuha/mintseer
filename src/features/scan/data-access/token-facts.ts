@@ -1,6 +1,9 @@
+import type { AuthorityHolder } from '@/features/scan/util/holder-kind'
+
 import type { CgHolder, CgTxWindow } from './coingecko-types'
 import type { MintExtensionFinding } from './read-mint-account'
 
+export type { AuthorityHolder }
 export type AuthorityState = 'active' | 'revoked' | 'unknown'
 
 export type PoolSummary = {
@@ -79,6 +82,10 @@ export type TokenFacts = {
   security: {
     mintAuthority: AuthorityState
     freezeAuthority: AuthorityState
+    // Who holds an active authority: an ordinary wallet key (a person can use it at will) or a program-derived
+    // address (only a program's own rules can use it, as with staking rewards or a shared vault). Null when unknown.
+    mintAuthorityBy: AuthorityHolder
+    freezeAuthorityBy: AuthorityHolder
     authoritySource: 'chain' | 'coingecko' | 'none'
     program: 'spl-token' | 'token-2022' | 'other' | 'unknown'
     findings: MintExtensionFinding[] | null

@@ -1,4 +1,5 @@
 import { ApiError, apiGet } from '@/features/api/api-client'
+import { holderKind } from '@/features/scan/util/holder-kind'
 import { toNumber } from '@/features/scan/util/format'
 
 import type {
@@ -15,7 +16,14 @@ import type {
   CgTradeAttributes,
 } from './coingecko-types'
 import { readMintAccount, type MintAccount } from './read-mint-account'
-import type { AuthorityState, JupiterFacts, LookalikeFacts, PoolSummary, TokenFacts, TradeFacts } from './token-facts'
+import type {
+  AuthorityState,
+  JupiterFacts,
+  LookalikeFacts,
+  PoolSummary,
+  TokenFacts,
+  TradeFacts,
+} from './token-facts'
 
 export const WSOL_MINT = 'So11111111111111111111111111111111111111112'
 const KNOWN_STABLECOINS = new Set([
@@ -249,8 +257,10 @@ function securityFrom(chain: MintAccount | null, info: CgTokenInfoAttributes | n
       authoritySource: 'chain',
       findings: chain.findings,
       freezeAuthority: chain.freezeAuthority ? 'active' : 'revoked',
+      freezeAuthorityBy: holderKind(chain.freezeAuthority),
       honeypot,
       mintAuthority: chain.mintAuthority ? 'active' : 'revoked',
+      mintAuthorityBy: holderKind(chain.mintAuthority),
       program: chain.program,
     }
   }
@@ -261,8 +271,11 @@ function securityFrom(chain: MintAccount | null, info: CgTokenInfoAttributes | n
     authoritySource: known ? 'coingecko' : 'none',
     findings: null,
     freezeAuthority,
+    // CoinGecko only says yes or no, not who holds the power.
+    freezeAuthorityBy: null,
     honeypot,
     mintAuthority,
+    mintAuthorityBy: null,
     program: 'unknown',
   }
 }

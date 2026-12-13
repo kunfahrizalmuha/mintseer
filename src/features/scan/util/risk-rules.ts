@@ -1,7 +1,9 @@
 import type { TokenFacts } from '@/features/scan/data-access/token-facts'
 import type { MintExtensionFinding } from '@/features/scan/data-access/read-mint-account'
 
-import { formatAge, formatPercent, formatUsdWords } from './format'
+import { holderKind } from '@/features/scan/util/holder-kind'
+
+import { formatAge, formatPercent, formatUsdWords, toNumber } from './format'
 
 export type CheckStatus = 'pass' | 'warn' | 'fail' | 'unknown'
 export type CheckGroup = 'safety' | 'trading' | 'holders' | 'background'
@@ -104,6 +106,17 @@ function mintAuthority(f: TokenFacts): RiskCheck {
           `The issuer can still create more ${s}. That is normal for large regulated tokens such as USDC.`,
         )
       }
+      // A program-derived address cannot sign by itself: only the program's own rules can create more, as with
+      // staking rewards (the Seeker token works this way) or liquid staking. Worth knowing, not a red flag.
+      if (f.security.mintAuthorityBy === 'program') {
+        return make(
+          'mint_authority',
+          'safety',
+          label,
+          'warn',
+          `New ${s} can only be created by a program, under its own rules (for example staking rewards), not by a person at will. ${sourceNote(f)}`,
+        )
+      }
       return make(
         'mint_authority',
         'safety',
@@ -137,6 +150,15 @@ function freezeAuthority(f: TokenFacts): RiskCheck {
           label,
           'warn',
           `The issuer can freeze ${s} in a wallet. That is normal for large regulated tokens such as USDC.`,
+        )
+      }
+      if (f.security.freezeAuthorityBy === 'program') {
+        return make(
+          'freeze_authority',
+          'safety',
+          label,
+          'warn',
+          `Only a program, under its own rules, can freeze ${s} in a wallet; no single person holds that power. ${sourceNote(f)}`,
         )
       }
       return make(
@@ -405,6 +427,22 @@ function wash(f: TokenFacts): RiskCheck {
   return make('wash', 'trading', label, 'pass', base)
 }
 
+// Shares of the top 10 held by personal wallets and by program accounts, from CoinGecko's top holder list.
+function holderSplit(f: TokenFacts): { personal: number; program: number } | null {
+  const top = f.holders.top ?? []
+  if (top.length < 3) return null
+  let personal = 0
+  let program = 0
+  for (const h of top.slice(0, 10)) {
+    const pct = toNumber(h.percentage) ?? 0
+    const kind = holderKind(h.address)
+    if (kind === 'program') program += pct
+    else if (kind === 'wallet') personal += pct
+    else return null
+  }
+  return { personal, program }
+}
+
 function concentration(f: TokenFacts): RiskCheck {
   const s = f.symbol
   const label = 'Big holders'
@@ -420,6 +458,27 @@ function concentration(f: TokenFacts): RiskCheck {
   const top10 = f.holders.distribution?.top10 ?? null
   if (top10 === null)
     return make('concentration', 'holders', label, 'unknown', 'CoinGecko has no holder breakdown for this token.')
+  // Program accounts (trading pools, staking vaults, shared vaults) are not one person who can sell. Split the top
+  // 10 into those and personal wallets, and judge the personal share.
+  const split = holderSplit(f)
+  if (split && split.program >= 1) {
+    const personal = split.personal
+    const text = `The 10 largest holders have ${formatPercent(top10, 0)} of ${s}: ${formatPercent(split.program, 0)} sits in program accounts such as staking, trading pools or shared vaults, and ${formatPercent(personal, 0)} in personal wallets.`
+    if (personal > 60)
+      return make(
+        'concentration',
+        'holders',
+        label,
+        'fail',
+        `${text} If a few of them sell, the price can drop fast.`,
+        `10 personal wallets hold ${formatPercent(personal, 0)} of it`,
+      )
+    if (personal > 35 || split.program > 50) {
+      const why = personal > 35 ? '' : ' Whoever controls those programs decides when that part can move.'
+      return make('concentration', 'holders', label, 'warn', `${text}${why}`)
+    }
+    return make('concentration', 'holders', label, 'pass', text)
+  }
   const base = `The 10 largest wallets hold ${formatPercent(top10, 0)} of ${s}. Some may be exchanges or pools.`
   if (top10 > 60)
     return make(
