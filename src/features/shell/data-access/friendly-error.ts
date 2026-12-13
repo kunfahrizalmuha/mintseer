@@ -151,7 +151,10 @@ export function friendlyError(error: unknown, fallback?: string): string {
 // For the activity log: the plain sentence, plus the raw code so a screenshot of the log still helps support.
 export function errorForLog(error: unknown, fallback?: string): string {
   const { code, message } = describeError(error, fallback)
-  return code && !/\s/.test(code) ? `${message} (code ${code})` : message
+  const base = code && !/\s/.test(code) ? `${message} (code ${code})` : message
+  // The network's own words (kept on RpcError) go to the log only, so a screenshot of it says what Solana answered.
+  const detail = (error as { detail?: unknown } | null)?.detail
+  return typeof detail === 'string' && detail && detail !== message ? `${base} Solana said: ${detail.slice(0, 200)}` : base
 }
 
 // An error whose text is already written for people (thrown by Mintseer's own checks).

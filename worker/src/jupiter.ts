@@ -5,7 +5,8 @@ import { dataResponse, declaredTooLarge, errorResponse } from './http'
 const LITE_BASE = 'https://lite-api.jup.ag/swap/v1/quote'
 const KEYED_BASE = 'https://api.jup.ag/swap/v1/quote'
 const UPSTREAM_TIMEOUT_MS = 8_000
-const TTL_SECONDS = 10
+// Quotes go stale fast on small tokens; a short cache still folds bursts of identical requests together.
+const TTL_SECONDS = 3
 const SOURCE = 'Jupiter'
 
 const SOL_ADDRESS = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/

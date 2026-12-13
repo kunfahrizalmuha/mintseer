@@ -103,8 +103,8 @@ Two details that keep real projects from looking like scams:
 ## 3. Buying or selling
 
 Mintseer checks the balance before the wallet opens, checks the transaction Jupiter built, and asks the wallet app
-to sign and send it in one visit. The wallet sends over its own connection to Solana, so a phone network that blocks
-Mintseer's route cannot lose a swap the person already approved.
+for one approval. The wallet signs; Mintseer sends, waiting until it is back on screen and retrying through the proxy
+so a short network gap right after the wallet cannot lose an approved swap. Tested end to end on mainnet.
 
 ```mermaid
 sequenceDiagram
@@ -128,16 +128,16 @@ sequenceDiagram
     Proxy->>Jup: Swap transaction for your address
     Jup-->>App: Unsigned transaction
     App->>App: Check it: you pay the fee, you are the only signer, only Jupiter and standard programs
-    App->>WalletApp: Approve, sign and send (one visit)
+    App->>WalletApp: Approve and sign (one visit)
     WalletApp->>You: Shows what will happen
     You->>WalletApp: Approve
-    alt Wallet sends it (Phantom, Seed Vault)
+    alt Wallet signs (Phantom, Seed Vault, most wallets)
+      WalletApp-->>App: Signed transaction
+      App->>Sol: Send, after the app is back in front, retried through the proxy
+      Sol-->>App: Signature
+    else Wallet can only sign and send
       WalletApp->>Sol: Send over the wallet's own connection
       WalletApp-->>App: Signature
-    else Wallet only signs
-      WalletApp-->>App: Signed transaction
-      App->>Sol: Send, retried while the app comes back to the front
-      Sol-->>App: Signature
     end
     App-->>You: Swap sent, link to Solscan
   end

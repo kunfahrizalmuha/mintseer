@@ -10,7 +10,8 @@ import {
 } from '@solana/kit'
 
 import { apiGet, apiPost } from '@/features/api/api-client'
-import { PUBLIC_RPC, sendTransactionWithRetry, solanaRpc } from '@/features/api/solana-rpc'
+import { plainChainError, PUBLIC_RPC, sendTransactionWithRetry, solanaRpc } from '@/features/api/solana-rpc'
+import { sleep } from '@/features/shell/data-access/foreground'
 
 export const MAINNET_RPC = PUBLIC_RPC.mainnet
 
@@ -156,15 +157,54 @@ export async function sendSignedTransaction(signed: Transaction, url = MAINNET_R
   )
 }
 
+export type Confirmation = { state: 'confirmed' } | { state: 'failed'; reason: string } | { state: 'pending' }
+
+// Why a transaction that reached Solana did not go through, from its error object ({"InstructionError":[3,
+// {"Custom":6001}]} and the like), in the same plain words as a refused send.
+function executionError(err: unknown): string {
+  const raw = JSON.stringify(err)
+  const custom = /"Custom":(\d+)/.exec(raw)
+  const hint = custom ? ` custom program error: 0x${Number(custom[1]).toString(16)}` : ''
+  const plain = plainChainError(`${raw}${hint}`)
+  return plain.startsWith('The Solana network refused')
+    ? 'The swap reached Solana but did not go through, so only the network fee was paid. Get a fresh price and try again.'
+    : `${plain} Only the network fee was paid.`
+}
+
+// Polls Solana until the transaction is confirmed, fails, or `timeoutMs` passes. A sent transaction can still fail
+// when it runs (the price moved past the limit), so "sent" alone is not success.
+export async function waitForConfirmation(signature: string, url = MAINNET_RPC, timeoutMs = 45_000): Promise<Confirmation> {
+  const until = Date.now() + timeoutMs
+  while (Date.now() < until) {
+    try {
+      const result = await rpc<{ value: ({ confirmationStatus?: string | null; err: unknown } | null)[] }>(
+        'getSignatureStatuses',
+        [[signature]],
+        url,
+      )
+      const status = result.value[0]
+      if (status?.err) return { reason: executionError(status.err), state: 'failed' }
+      if (status?.confirmationStatus === 'confirmed' || status?.confirmationStatus === 'finalized') {
+        return { state: 'confirmed' }
+      }
+    } catch {
+      // A missed poll is fine; the next one asks again.
+    }
+    await sleep(1500)
+  }
+  return { state: 'pending' }
+}
+
 export async function getTokenBalance(owner: string, mint: string): Promise<number> {
   const result = await rpc<{
     value: { account: { data: { parsed: { info: { tokenAmount: { uiAmount: number | null } } } } } }[]
-  }>('getTokenAccountsByOwner', [owner, { mint }, { encoding: 'jsonParsed' }])
+  }>('getTokenAccountsByOwner', [owner, { mint }, { commitment: 'confirmed', encoding: 'jsonParsed' }])
   return result.value.reduce((sum, a) => sum + (a.account.data.parsed.info.tokenAmount.uiAmount ?? 0), 0)
 }
 
 export async function getSolBalance(owner: string, url = MAINNET_RPC): Promise<number> {
-  const result = await rpc<{ value: number }>('getBalance', [owner], url)
+  // Confirmed, not the default finalized: right after a swap the new balance shows up about 13 seconds sooner.
+  const result = await rpc<{ value: number }>('getBalance', [owner, { commitment: 'confirmed' }], url)
   return result.value / 1e9
 }
 

@@ -1,11 +1,13 @@
 import { useQuery } from '@tanstack/react-query'
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
+import { type Href, useRouter } from 'expo-router'
 import * as Haptics from 'expo-haptics'
 import { Button } from 'heroui-native/button'
 import { Skeleton } from 'heroui-native/skeleton'
 import { type ComponentRef, useEffect, useRef, useState } from 'react'
 import { Pressable, ScrollView, View } from 'react-native'
 import { apiGet } from '@/features/api/api-client'
+import { RpcError } from '@/features/api/solana-rpc'
 import type { CgDocument, CgTokenAttributes } from '@/features/scan/data-access/coingecko-types'
 import { WSOL_MINT } from '@/features/scan/data-access/fetch-token-facts'
 import { formatPercent, formatPrice, shortAddress, toNumber } from '@/features/scan/util/format'
@@ -26,11 +28,17 @@ import {
   sendSignedTransaction,
   swapProblem,
   toBaseUnits,
+  waitForConfirmation,
 } from './data-access/swap'
+import { type SwapDone, TradeUiDone } from './trade-ui-done'
 import { Text, TextInput } from '@/features/shell/ui/text'
 
 type Side = 'buy' | 'sell'
 const SOL_PRESETS = ['0.05', '0.1', '0.5', '1']
+// How far the price may move between the quote and the swap landing. Small, fast-moving tokens (most new and pump
+// tokens) need more room, or the swap fails whenever the price ticks; large tokens keep the tight 1%.
+const SLIPPAGE_STEPS = [100, 300, 500]
+const SMALL_TOKEN_LIQUIDITY_USD = 2_000_000
 
 function useToken(mint: string) {
   return useQuery({
@@ -38,7 +46,14 @@ function useToken(mint: string) {
       const doc = await apiGet<CgDocument<CgTokenAttributes>>(`/v1/cg/onchain/networks/solana/tokens/${mint}`)
       const a = doc?.data?.attributes
       if (!a) throw new Error('Token not found')
-      return { decimals: a.decimals, image: a.image_url, name: a.name, price: toNumber(a.price_usd), symbol: a.symbol }
+      return {
+        decimals: a.decimals,
+        image: a.image_url,
+        liquidity: toNumber(a.total_reserve_in_usd),
+        name: a.name,
+        price: toNumber(a.price_usd),
+        symbol: a.symbol,
+      }
     },
     queryKey: ['trade-token', mint],
     staleTime: 60_000,
@@ -65,6 +80,8 @@ export function TradeFeature({ initialSide = 'buy', mint }: { mint: string; init
   const [amount, setAmount] = useState('0.1')
   const [status, setStatus] = useState<{ tone: 'error' | 'ok' | 'info'; text: string; signature?: string } | null>(null)
   const [busy, setBusy] = useState(false)
+  const [done, setDone] = useState<SwapDone | null>(null)
+  const router = useRouter()
   const debounced = useDebounced(amount, 450)
   // The result of a swap shows under the button; the screen scrolls to it so it is never missed.
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null)
@@ -79,11 +96,15 @@ export function TradeFeature({ initialSide = 'buy', mint }: { mint: string; init
   const outDecimals = side === 'buy' ? (t?.decimals ?? 9) : 9
   const units = t ? toBaseUnits(debounced, inDecimals) : null
 
+  const [chosenSlippage, setChosenSlippage] = useState<number | null>(null)
+  const slippageBps =
+    chosenSlippage ?? (t?.liquidity !== null && t?.liquidity !== undefined && t.liquidity < SMALL_TOKEN_LIQUIDITY_USD ? 300 : 100)
+
   const quote = useQuery({
     enabled: Boolean(t && units),
-    queryFn: () => getQuote(inMint, outMint, units!),
-    queryKey: ['quote', inMint, outMint, units?.toString()],
-    refetchInterval: 20_000,
+    queryFn: () => getQuote(inMint, outMint, units!, slippageBps),
+    queryKey: ['quote', inMint, outMint, units?.toString(), slippageBps],
+    refetchInterval: 15_000,
     retry: false,
   })
 
@@ -118,10 +139,13 @@ export function TradeFeature({ initialSide = 'buy', mint }: { mint: string; init
       setStatus({ text: 'Building the swap. Approve it in your wallet app.', tone: 'info' })
     }
     try {
+      // The swap is built from a quote fetched right now, not the one on screen (which can be 15 seconds old): on a
+      // fast-moving token an old quote fails the slippage check even though the swap itself is fine.
+      const latest = (await quote.refetch()).data ?? q
       // Known wallet: checked and built first, so the wallet app only opens to approve. First connection: connect,
       // check and build in the same visit.
       const prebuilt = signer.address
-        ? await check(signer.address).then(() => buildSwapTransaction(q, signer.address!))
+        ? await check(signer.address).then(() => buildSwapTransaction(latest, signer.address!))
         : null
       if (!prebuilt) setStatus({ text: 'Connect your wallet app. It then asks you to approve the swap.', tone: 'info' })
       const { signature } = await signAndSendWithWallet(
@@ -129,7 +153,7 @@ export function TradeFeature({ initialSide = 'buy', mint }: { mint: string; init
         async (account) => {
           if (prebuilt) return prebuilt
           await check(account.address)
-          return buildSwapTransaction(q, account.address)
+          return buildSwapTransaction(latest, account.address)
         },
         {
           // Swaps are on mainnet; the wallet sends them itself only when it was connected for mainnet.
@@ -141,21 +165,41 @@ export function TradeFeature({ initialSide = 'buy', mint }: { mint: string; init
           walletMaySend: wallet.chain === 'solana:mainnet',
         },
       )
+      const got = fromBaseUnits(latest.outAmount, outDecimals)
+      const paidText = `${amount.trim()} ${inSymbol}`
+      const gotText = `${got.toLocaleString('en-US', { maximumFractionDigits: got < 1 ? 6 : 2 })} ${outSymbol}`
+      setStatus({ signature, text: 'Sent. Waiting for Solana to confirm...', tone: 'info' })
+      // Sent is not done: the swap can still fail when it runs, so success waits for Solana's confirmation.
+      const confirmation = await waitForConfirmation(signature)
+      if (confirmation.state === 'failed') {
+        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => undefined)
+        logEvent('error', `Swap failed for ${t.symbol}`, confirmation.reason)
+        setStatus({ signature, text: confirmation.reason, tone: 'error' })
+        return
+      }
+      const confirmed = confirmation.state === 'confirmed'
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined)
-      logEvent(
-        'trade',
-        `${side === 'buy' ? 'Bought' : 'Sold'} ${t?.symbol}`,
-        `${amount} ${inSymbol} for about ${outAmount?.toLocaleString('en-US')} ${outSymbol}`,
-      )
-      setStatus({ signature, text: 'Swap sent. It confirms in a few seconds.', tone: 'ok' })
+      logEvent('trade', `${side === 'buy' ? 'Bought' : 'Sold'} ${t.symbol}`, `${paidText} for about ${gotText}`)
+      setStatus({
+        signature,
+        text: confirmed ? 'Swap confirmed on Solana.' : 'Swap sent. It confirms in a few seconds.',
+        tone: 'ok',
+      })
+      setDone({ confirmed, got: gotText, paid: paidText, side, signature, symbol: t.symbol })
       void balance.refetch()
     } catch (error) {
-      const { kind, message } = describeError(error, 'The swap did not go through. Nothing left your wallet.')
+      const described = describeError(error, 'The swap did not go through. Nothing left your wallet.')
+      const { kind } = described
+      // Solana refused the swap when it test-ran it: on a fast token that is almost always the price moving.
+      const refused = error instanceof RpcError && error.kind === 'chain' && !/not enough sol|reserve/i.test(described.message)
+      const message = refused
+        ? `${described.message} Tap the button again for a fresh price${slippageBps < 500 ? ', or allow a bigger price move above' : ''}.`
+        : described.message
       if (kind === 'cancelled' || kind === 'declined') {
         setStatus({ text: message, tone: 'info' })
       } else {
         void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => undefined)
-        logEvent('error', `Swap failed for ${t.symbol}`, errorForLog(error, message))
+        logEvent('error', `Swap failed for ${t.symbol}`, errorForLog(error, described.message))
         setStatus({ text: message, tone: 'error' })
       }
     } finally {
@@ -276,6 +320,21 @@ export function TradeFeature({ initialSide = 'buy', mint }: { mint: string; init
             ))}
           </View>
         ) : null}
+        <View className="mt-2 flex-row items-center gap-2">
+          <Text className="flex-1 text-sm text-muted">Price move allowed</Text>
+          {SLIPPAGE_STEPS.map((bps) => (
+            <Pressable
+              accessibilityLabel={`Allow the price to move up to ${bps / 100}%`}
+              accessibilityRole="button"
+              accessibilityState={{ selected: slippageBps === bps }}
+              className={`min-h-10 min-w-14 items-center justify-center rounded-md border px-3 ${slippageBps === bps ? 'border-brand' : 'border-border'}`}
+              key={bps}
+              onPress={() => setChosenSlippage(bps)}
+            >
+              <Text className="text-sm text-foreground">{bps / 100}%</Text>
+            </Pressable>
+          ))}
+        </View>
       </View>
 
       {account ? (
@@ -383,6 +442,26 @@ export function TradeFeature({ initialSide = 'buy', mint }: { mint: string; init
         Swaps run on Solana mainnet through Jupiter. Your wallet signs; Mintseer never holds your keys. Prices provided
         by CoinGecko.
       </Text>
+
+      <TradeUiDone
+        done={done}
+        onChart={() => {
+          setDone(null)
+          router.push({ params: { mint }, pathname: '/token/[mint]' })
+        }}
+        onClose={() => setDone(null)}
+        onSwitchSide={() => {
+          const next: Side = done?.side === 'buy' ? 'sell' : 'buy'
+          setDone(null)
+          setSide(next)
+          setAmount(next === 'buy' ? '0.1' : '')
+          setStatus(null)
+        }}
+        onWallet={() => {
+          setDone(null)
+          router.navigate('/wallet' as Href)
+        }}
+      />
     </ScrollView>
   )
 }

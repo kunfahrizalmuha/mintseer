@@ -163,6 +163,23 @@ export function ProfilesScreen() {
         {connectNote ? <Note text={connectNote.text} tone={connectNote.tone} /> : null}
       </View>
 
+      {/* People look for "export private key" here. Mintseer never has it, so it says where it lives instead. */}
+      <View className="gap-2 rounded-3xl bg-surface p-4">
+        <View className="flex-row items-center gap-2">
+          <Ionicons color={tintColor} name="key-outline" size={18} />
+          <Text className="text-base font-semibold text-foreground">Private key and recovery phrase</Text>
+        </View>
+        <Text className="text-sm leading-5 text-muted">
+          Only your wallet app has them. Mintseer never sees your keys, so it cannot show or export them. To back up
+          a wallet, open your wallet app: in Phantom, Settings, then your account, then Show Private Key or Show
+          Recovery Phrase.
+        </Text>
+        <Text className="text-sm leading-5 text-fail">
+          Never paste them into a website, a chat or another app. Anyone who has them can take everything in the
+          wallet.
+        </Text>
+      </View>
+
       <View className="gap-3">
         <Text className="text-[19px] font-semibold text-foreground">Add a watch-only wallet</Text>
         <TextInput

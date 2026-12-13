@@ -131,10 +131,10 @@ function isUnsupported(error: unknown): boolean {
   return code === -32601 || /not.?supported|not.?implemented|method not found|unknown method/i.test(text)
 }
 
-// Signs and sends in one visit to the wallet app. The wallet submits the transaction over its own connection to
-// Solana, so a phone network that blocks Mintseer's route, or Android pausing Mintseer's network while the wallet is
-// on screen, cannot lose a swap the person already approved. A wallet that only signs (or a request for another
-// network than the wallet was connected for) falls back to signing here and `sendSigned` with retries.
+// One approval in the wallet app, then the transaction reaches Solana. The wallet signs, and Mintseer sends with
+// `sendSigned`, which waits until Mintseer is back on screen and retries through the proxy (tested end to end on
+// mainnet). Letting the wallet send it instead failed in practice (Phantom on a real phone, the reference fake
+// wallet on the emulator), so the wallet's own sending is only used for wallets that cannot just sign.
 export async function signAndSendWithWallet(
   wallet: MobileWallet,
   prepare: (account: Account) => Promise<Transaction>,
@@ -144,16 +144,15 @@ export async function signAndSendWithWallet(
     wallet,
     async (session, account): Promise<{ signature: string } | { signed: Transaction }> => {
       const transaction = await prepare(account)
-      if (options.walletMaySend) {
-        try {
-          const [signature] = await session.signAndSendTransactions({ transactions: [transaction] })
-          if (signature) return { signature: base58.decode(signature) }
-        } catch (error) {
-          if (!isUnsupported(error)) throw error
-        }
+      try {
+        const [signed] = await session.signTransactions({ transactions: [transaction] })
+        return { signed }
+      } catch (error) {
+        if (!options.walletMaySend || !isUnsupported(error)) throw error
       }
-      const [signed] = await session.signTransactions({ transactions: [transaction] })
-      return { signed }
+      const [signature] = await session.signAndSendTransactions({ transactions: [transaction] })
+      if (!signature) throw new PlainError('Your wallet app did not return a signature. Check its history before trying again.')
+      return { signature: base58.decode(signature) }
     },
     options.signAs,
   )
