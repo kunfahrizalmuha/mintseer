@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react'
 import { createMMKV } from 'react-native-mmkv'
 
 // Traders the user follows. Mintseer watches their trades in the background and alerts the user, who can copy a
-// trade with one tap. Nothing is traded automatically: every copy is signed in the user's own wallet.
+// trade in one step. Nothing is traded automatically: every copy is signed in the user's own wallet.
 
 export type TraderTrade = { tx: string; kind: 'buy' | 'sell'; mint: string; symbol: string; usd: number; at: number }
 

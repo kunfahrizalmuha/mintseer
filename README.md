@@ -11,15 +11,17 @@
 
 <p align="center">
   <a href="https://github.com/kunfahrizalmuha/mintseer/releases/latest/download/Mintseer.apk"><b>Download the APK</b></a>
-  &nbsp;·&nbsp;
+  &nbsp;|&nbsp;
   <a href="https://kunfahrizalmuha.github.io/mintseer/">Website</a>
-  &nbsp;·&nbsp;
+  &nbsp;|&nbsp;
   <a href="https://www.youtube.com/watch?v=MAJP7iP-TJc">Demo video</a>
-  &nbsp;·&nbsp;
+  &nbsp;|&nbsp;
   <a href="#try-it-in-three-minutes">Try it in three minutes</a>
-  &nbsp;·&nbsp;
+  &nbsp;|&nbsp;
+  <a href="ARCHITECTURE.md">Architecture</a>
+  &nbsp;|&nbsp;
   <a href="#run-it-yourself">Build it yourself</a>
-  &nbsp;·&nbsp;
+  &nbsp;|&nbsp;
   <a href="#security">Security</a>
 </p>
 
@@ -196,19 +198,49 @@ Tokens minted minutes ago often have no CoinGecko image yet. For those, the logo
 
 ## Architecture
 
-```
-Android app (Expo, React Native, Solana Kit)          Cloudflare Worker proxy (worker/)
-  scan, explore, watch, wallet, trade, browser  --->    /v1/cg/*      allowlisted CoinGecko paths, cached
-  background task + widgets + local alerts               /v1/jup/quote Jupiter quotes, cached
-  Mobile Wallet Adapter for every signature              /v1/jup/swap  builds an unsigned swap transaction
-                                                         /v1/icons     logos for tokens too new for CoinGecko
-  Solana RPC: direct first, proxy when unreachable       /v1/rpc       Solana JSON-RPC, method allowlist
-                                                         per-IP rate limit, API key held as a secret
-  races two hosts: workers.dev and pages.dev             same code on Cloudflare Pages (backup host)
+Six diagrams with zoom and move buttons are in **[ARCHITECTURE.md](ARCHITECTURE.md)**: the whole system, checking a
+token, buying or selling, the in-app browser's wallet, staying online on blocked networks, and background alerts.
+The big picture:
+
+```mermaid
+flowchart TB
+  subgraph Phone["Android phone: Seeker or any Android 7+"]
+    direction LR
+    Wallet["Your wallet app<br/>Seed Vault, Phantom, Solflare"]
+    App["Mintseer app<br/>Scan, Explore, Watch,<br/>Wallet, Browser"]
+    BG["Background check<br/>about every 15 min"]
+    Widgets["Widgets and<br/>local notifications"]
+    App -- "every signature" --> Wallet
+    BG --> Widgets
+  end
+
+  subgraph Cloudflare["Cloudflare: the Mintseer proxy, no server to run"]
+    direction LR
+    W["workers.dev<br/>primary"]
+    P["pages.dev<br/>backup, same code"]
+  end
+
+  subgraph Sources["Data sources"]
+    direction LR
+    CG["CoinGecko API"]
+    JUP["Jupiter API"]
+    RPC["Solana RPC"]
+  end
+
+  subgraph GitHub["GitHub"]
+    GH["Releases: Mintseer.apk<br/>and this source code"]
+  end
+
+  App -- "market data, quotes" --> Cloudflare
+  BG --> Cloudflare
+  Cloudflare -- "holds the CoinGecko key" --> Sources
+  App -. "Solana calls, direct first" .-> RPC
+  App -. "update card" .-> GH
 ```
 
-The proxy only forwards an allowlist of read-only paths, so the CoinGecko key cannot be used for anything else, and
-the key never ships in the APK.
+The proxy answers only an allowlist of paths and RPC methods (its only writes are building a Jupiter swap and
+forwarding transactions the user's wallet signed), so the CoinGecko key cannot be used for anything else, and the key
+never ships in the APK.
 
 The same proxy code also runs as a Cloudflare Pages Function on `*.pages.dev`, because some mobile networks (for
 example some Indonesian carriers) block `*.workers.dev`. On launch the app asks both hosts for `/health`, keeps
@@ -289,6 +321,7 @@ Manager and set `ANDROID_CMAKE_DIR` to its folder before `npx expo prebuild`.
 | `src/features/trade/`, `src/features/portfolio/` | Jupiter swaps with the transaction check, wallet, send and receive |
 | `src/features/api/` | Proxy client with two hosts, Solana RPC with direct-then-proxy fallback |
 | `worker/` | Cloudflare Worker proxy (also runs as a Pages Function and a Node server) |
+| `ARCHITECTURE.md` | Six diagrams of how the app, the proxy and the data sources fit together |
 | `brand/`, `DESIGN.md` | Brand kit and design contract |
 | `docs/` | The project website (GitHub Pages) |
 

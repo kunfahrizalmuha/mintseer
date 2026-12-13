@@ -203,7 +203,7 @@ function TraderCard({ trader }: { trader: TraderItem }) {
   )
 }
 
-// Copy trading, the safe way: follow wallets, get an alert when they trade, and copy a trade with one tap. Each
+// Copy trading, the safe way: follow wallets, get an alert when they trade, and open the same token to trade. Each
 // copy is a normal swap that the user's own wallet approves.
 export function CopyFeature() {
   const router = useRouter()
@@ -261,8 +261,8 @@ export function CopyFeature() {
           Copy traders
         </Text>
         <Text className="text-base leading-6 text-muted">
-          Follow any wallet. Mintseer alerts you when it buys or sells, and you copy the trade with one tap. Nothing
-          is traded for you: your wallet approves every copy.
+          Follow any wallet. Mintseer alerts you when it buys or sells, and Copy opens the same token for you to buy
+          or sell. You choose the amount, and your wallet approves it. Nothing is traded for you.
         </Text>
       </View>
 

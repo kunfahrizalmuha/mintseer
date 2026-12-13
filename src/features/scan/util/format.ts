@@ -64,7 +64,8 @@ function toDisplay(usd: number) {
 }
 
 // $0.0₅1876 for tiny prices, $1.2345 under $10, $1,284.20 above (in the display currency).
-export function formatPrice(valueUsd: number | null): string {
+// `compact` keeps the short trader notation from four zeros on, for tight spots such as home screen widgets.
+export function formatPrice(valueUsd: number | null, options: { compact?: boolean } = {}): string {
   if (valueUsd === null) return 'No price'
   const s = display.symbol
   const value = toDisplay(valueUsd)
@@ -77,7 +78,9 @@ export function formatPrice(valueUsd: number | null): string {
   const digits = Math.round(value * 10 ** (-exponent + 3))
     .toString()
     .slice(0, 4)
-  if (zeros < 4) return `${s}0.${'0'.repeat(zeros)}${digits}`
+  // Plain decimals read naturally ($0.00007302). The compact trader notation ($0.0 with a small 4) is kept only for
+  // prices so small that the zeros would no longer fit.
+  if (zeros < (options.compact ? 4 : 8)) return `${s}0.${'0'.repeat(zeros)}${digits}`
   return `${s}0.0${subscript(zeros)}${digits}`
 }
 
@@ -157,5 +160,5 @@ export function formatShortAge(fromIso: string | null, now = Date.now()): string
 }
 
 export function shortAddress(address: string): string {
-  return address.length > 12 ? `${address.slice(0, 4)}…${address.slice(-4)}` : address
+  return address.length > 12 ? `${address.slice(0, 4)}...${address.slice(-4)}` : address
 }

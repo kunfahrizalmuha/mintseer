@@ -175,7 +175,7 @@ function buildRow(item: WatchItem, p: Palette) {
       <FlexWidget style={{ alignItems: 'center', flexDirection: 'row', flexGap: 10 }}>
         {spark(item, p, 54, 24)}
         <FlexWidget style={{ alignItems: 'flex-end', flexDirection: 'column' }}>
-          <TextWidget style={{ color: p.ink, fontSize: 14, fontWeight: '600' }} text={formatPrice(item.last.priceUsd)} />
+          <TextWidget style={{ color: p.ink, fontSize: 14, fontWeight: '600' }} text={formatPrice(item.last.priceUsd, { compact: true })} />
           <TextWidget style={{ color: changeColor(change, p), fontSize: 11, fontWeight: '600' }} text={`${formatSignedPercent(change)} 24h`} />
         </FlexWidget>
       </FlexWidget>
@@ -219,7 +219,7 @@ function buildSquare(item: WatchItem | undefined, p: Palette) {
       </FlexWidget>
       {spark(item, p, 120, 30)}
       <FlexWidget style={{ flexDirection: 'column' }}>
-        <TextWidget style={{ color: p.ink, fontSize: 19, fontWeight: '700' }} text={formatPrice(item.last.priceUsd)} />
+        <TextWidget style={{ color: p.ink, fontSize: 19, fontWeight: '700' }} text={formatPrice(item.last.priceUsd, { compact: true })} />
         <TextWidget
           style={{ color: changeColor(change, p), fontSize: 12, fontWeight: '600' }}
           text={`${formatSignedPercent(change)} 24h`}
@@ -262,7 +262,7 @@ function buildStrip(item: WatchItem | undefined, p: Palette) {
       </FlexWidget>
       {spark(item, p, 70, 28)}
       <FlexWidget style={{ alignItems: 'flex-end', flexDirection: 'column' }}>
-        <TextWidget style={{ color: p.ink, fontSize: 17, fontWeight: '700' }} text={formatPrice(item.last.priceUsd)} />
+        <TextWidget style={{ color: p.ink, fontSize: 17, fontWeight: '700' }} text={formatPrice(item.last.priceUsd, { compact: true })} />
         <TextWidget
           style={{ color: changeColor(item.last.change24h, p), fontSize: 12, fontWeight: '600' }}
           text={`${formatSignedPercent(item.last.change24h)} 24h`}
@@ -303,7 +303,7 @@ function tile(item: WatchItem, p: Palette, label?: string) {
       </FlexWidget>
       <FlexWidget style={{ alignItems: 'flex-end', flexDirection: 'row', justifyContent: 'space-between', width: 'match_parent' }}>
         <FlexWidget style={{ flexDirection: 'column' }}>
-          <TextWidget style={{ color: p.ink, fontSize: 13, fontWeight: '600' }} text={formatPrice(item.last.priceUsd)} />
+          <TextWidget style={{ color: p.ink, fontSize: 13, fontWeight: '600' }} text={formatPrice(item.last.priceUsd, { compact: true })} />
           <TextWidget
             style={{ color: changeColor(item.last.change24h, p), fontSize: 11, fontWeight: '700' }}
             text={formatSignedPercent(item.last.change24h)}
@@ -484,7 +484,7 @@ function buildChart(item: WatchItem | undefined, p: Palette, widthDp: number) {
           </FlexWidget>
         </FlexWidget>
         <FlexWidget style={{ alignItems: 'flex-end', flexDirection: 'column' }}>
-          <TextWidget style={{ color: p.ink, fontSize: 18, fontWeight: '700' }} text={formatPrice(item.last.priceUsd)} />
+          <TextWidget style={{ color: p.ink, fontSize: 18, fontWeight: '700' }} text={formatPrice(item.last.priceUsd, { compact: true })} />
           <TextWidget style={{ color: changeColor(change, p), fontSize: 12, fontWeight: '700' }} text={`${formatSignedPercent(change)} 24h`} />
         </FlexWidget>
       </FlexWidget>

@@ -391,7 +391,7 @@ export function PortfolioFeature() {
         ) : (
           <View className="gap-2 rounded-3xl bg-surface p-4">
             <Text className="text-base font-semibold text-foreground">
-              No tokens on Solana mainnet yet
+              No tokens in this wallet yet
             </Text>
             <Text className="text-sm leading-5 text-muted">
               Tap Receive to see your address and QR code.

@@ -32,7 +32,7 @@ const ALL: Shortcut[] = [
   { about: 'Swap one token for another', icon: 'swap-horizontal-outline', id: 'swap', label: 'Swap' },
   { about: 'Your balances and history', icon: 'wallet-outline', id: 'wallet', label: 'Wallet' },
   { about: 'What any wallet holds and how risky it is', icon: 'scan-circle-outline', id: 'xray', label: 'X-ray' },
-  { about: 'Follow traders and copy their trades', icon: 'people-outline', id: 'copy', label: 'Copy' },
+  { about: 'Follow traders and copy their trades', icon: 'people-outline', id: 'copy', label: 'Traders' },
   { about: 'Send SOL', icon: 'paper-plane-outline', id: 'send', label: 'Send' },
   { about: 'Your address and QR code', icon: 'download-outline', id: 'receive', label: 'Receive' },
   { about: 'Open Solana dApps with a site check', icon: 'globe-outline', id: 'browser', label: 'Browser' },

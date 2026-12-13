@@ -96,7 +96,7 @@ function poolRows(doc: PoolDoc | null, isNewFeed: boolean): Row[] {
     const age = formatShortAge(a.pool_created_at)
     const meta = isNewFeed
       ? [age ? `${age} old` : null, `Pool ${formatUsd(liquidity)}`].filter(Boolean).join(' · ')
-      : [cap ? `Mkt cap ${formatUsd(cap)}` : null, `Pool ${formatUsd(liquidity)}`].filter(Boolean).join(' · ')
+      : [cap ? `Market cap ${formatUsd(cap)}` : null, `Pool ${formatUsd(liquidity)}`].filter(Boolean).join(' · ')
     rows.push({
       buyers1h: a.transactions?.h1?.buyers ?? null,
       change: toNumber(a.price_change_percentage?.h24),
@@ -145,7 +145,7 @@ async function fetchTop(): Promise<Row[]> {
     image: c.image,
     key: c.id,
     liquidity: null,
-    meta: `Mkt cap ${formatUsd(c.market_cap)}`,
+    meta: `Market cap ${formatUsd(c.market_cap)}`,
     mint: null,
     name: c.name,
     price: c.current_price,
@@ -522,7 +522,7 @@ function SearchResults({ query }: { query: string }) {
         <View className="items-center gap-2 py-8">
           <Ionicons color="#737373" name="search-outline" size={28} />
           <Text className="text-center text-base text-muted">
-            No Solana token matches “{query}”.
+            No Solana token matches &quot;{query}&quot;.
           </Text>
         </View>
       )}

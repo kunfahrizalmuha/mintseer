@@ -118,6 +118,13 @@ function UpdateRow() {
   )
 }
 
+// The network in plain words: real money on mainnet, free test coins elsewhere.
+function networkNote(id: string, label?: string): string {
+  if (id === 'solana:mainnet') return 'Mainnet, real SOL and tokens'
+  if (id === 'solana:devnet' || id === 'solana:testnet') return `${label ?? 'Test network'}, free test SOL for developers`
+  return label ?? id
+}
+
 export function SettingsHome() {
   const settings = useSettings()
   const apps = useConnectedApps()
@@ -150,7 +157,7 @@ export function SettingsHome() {
           label="Display currency"
         />
         <Row
-          detail={cluster.label ?? cluster.id}
+          detail={networkNote(cluster.id, cluster.label)}
           href={'/settings/cluster' as Href}
           icon="server-outline"
           label="Network"
@@ -211,10 +218,10 @@ export function SettingsHome() {
           onPress={() => openLink('https://jup.ag')}
         />
         <Row
-          detail="Developer tools from the template"
+          detail="Sign a test message with your wallet. For developers."
           href={'/tools/wallet-actions' as Href}
           icon="construct-outline"
-          label="Wallet actions"
+          label="Developer tools"
         />
       </Group>
     </ScrollView>

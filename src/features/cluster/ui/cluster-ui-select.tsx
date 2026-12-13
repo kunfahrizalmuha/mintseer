@@ -7,6 +7,13 @@ import { View } from 'react-native'
 import { useAppCluster } from '@/features/cluster/data-access/cluster-provider'
 
 const CLUSTER_SETTINGS_VALUE = 'cluster-settings'
+// What each network means for a person, shown under its name instead of its server address.
+const NETWORK_NOTES: Record<string, string> = {
+  'solana:devnet': 'Free test SOL for developers. Nothing here has value.',
+  'solana:localnet': 'A test network on your own computer',
+  'solana:mainnet': 'Real SOL and tokens. Use this one.',
+  'solana:testnet': 'Test network for validators. Nothing here has value.',
+}
 const SETTINGS_CLUSTER_HREF = '/wallet/cluster' as Href
 
 export function ClusterUiSelect({
@@ -61,14 +68,14 @@ export function ClusterUiSelect({
             >
               <View className="flex-1 gap-1">
                 <Select.ItemLabel className={!cluster.isEnabled ? 'text-muted' : undefined} />
-                {cluster.url ? <Select.ItemDescription>{cluster.url}</Select.ItemDescription> : null}
+                <Select.ItemDescription>{NETWORK_NOTES[cluster.id] ?? cluster.url}</Select.ItemDescription>
               </View>
             </Select.Item>
           ))}
           <Select.Item label="Network settings" value={CLUSTER_SETTINGS_VALUE}>
             <View className="flex-1 gap-1">
               <Select.ItemLabel />
-              <Select.ItemDescription>Change the RPC address of each network</Select.ItemDescription>
+              <Select.ItemDescription>For developers: change the server address of each network</Select.ItemDescription>
             </View>
           </Select.Item>
         </Select.Content>

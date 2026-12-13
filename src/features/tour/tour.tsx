@@ -34,7 +34,7 @@ const SLIDES: Slide[] = [
     title: 'Watch it and get alerts',
   },
   {
-    body: 'In the Watch tab, follow any wallet or one of the busiest traders. You get an alert when they trade, and one tap copies it. Your wallet approves every copy.',
+    body: 'In the Watch tab, follow any wallet or one of the busiest traders. You get an alert when they trade, and Copy opens the same token for you. You choose the amount and your wallet approves it.',
     gif: require('./gifs/copy.gif'),
     key: 'copy',
     title: 'Follow and copy traders',
