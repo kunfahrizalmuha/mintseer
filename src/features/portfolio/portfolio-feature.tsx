@@ -4,7 +4,8 @@ import { useQuery } from '@tanstack/react-query'
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
 import { describeError } from '@/features/shell/data-access/friendly-error'
 import { fetchWalletActivity, fetchWalletHoldings } from '@/features/wallet/data-access/wallet-chain'
-import { ActivityRow, HoldingRow } from '@/features/wallet/ui/wallet-rows'
+import { ActivityLoading, HoldingsLoading } from '@/features/wallet/ui/wallet-loading'
+import { ActivityRow, HOLDINGS_PAGE, HoldingRow, ShowMoreRow } from '@/features/wallet/ui/wallet-rows'
 import { connectOnce } from '@/features/wallet/data-access/wallet-session'
 import { openXrayChooser } from '@/features/xray/xray-chooser'
 import { type Href, useRouter } from 'expo-router'
@@ -31,7 +32,7 @@ import { ActionButton as PillButton } from '@/features/shell/ui/action-button'
 import { Text } from '@/features/shell/ui/text'
 
 // Seeker identity for the shown wallet: its .skr name and whether it holds a Seeker Genesis Token. Only a wallet the
-// person controls (approved in their wallet app) counts as "Seeker verified" and unlocks the larger watchlist; a
+// person controls (approved in their wallet app) counts as "Seeker verified" and gets the larger watchlist; a
 // watch-only address anyone can paste just shows that it holds the token.
 function SeekerBadges({ address, owned }: { address: string; owned: boolean }) {
   const domain = useGetPrimarySkrDomain(address as Address)
@@ -102,6 +103,7 @@ export function PortfolioFeature() {
   const { active, items } = useProfiles()
   const [tab, setTab] = useState<'holdings' | 'history'>('holdings')
   const [pulling, setPulling] = useState(false)
+  const [shown, setShown] = useState(HOLDINGS_PAGE)
 
   // A wallet connected through Mobile Wallet Adapter becomes a profile automatically.
   useEffect(() => {
@@ -123,8 +125,9 @@ export function PortfolioFeature() {
     refetchInterval: 20_000,
     staleTime: 10_000,
   })
+  // Read in the background once the balances are in, so opening History is instant.
   const history = useQuery({
-    enabled: Boolean(address) && tab === 'history',
+    enabled: Boolean(address) && (tab === 'history' || portfolio.isSuccess),
     queryFn: () => fetchWalletActivity(address!),
     queryKey: ['wallet-activity', address],
     staleTime: 10_000,
@@ -232,7 +235,7 @@ export function PortfolioFeature() {
                   ? 'Connected'
                   : 'Reconnect to sign'
                 : 'Watch only'}
-              {items.length > 1 ? ` · ${items.length} wallets` : ''}
+              {items.length > 1 ? `, ${items.length} wallets` : ''}
             </Text>
           </View>
         </Pressable>
@@ -294,13 +297,22 @@ export function PortfolioFeature() {
       {tab === 'holdings' ? (
         portfolio.isPending ? (
           <View className="gap-4">
-            {Array.from({ length: 5 }, (_, i) => (
+            <HoldingsLoading address={profile.address} />
+            {Array.from({ length: 3 }, (_, i) => (
               <View className="flex-row items-center gap-3" key={i}>
                 <Skeleton className="h-11 w-11 rounded-full" />
                 <Skeleton className="h-4 flex-1 rounded-md" />
                 <Skeleton className="h-4 w-20 rounded-md" />
               </View>
             ))}
+          </View>
+        ) : portfolio.isError && !portfolio.data ? (
+          <View className="gap-3 rounded-3xl bg-surface p-4">
+            <Text className="text-base font-semibold text-foreground">Could not read this wallet</Text>
+            <Text className="text-sm leading-5 text-muted">
+              The Solana network did not answer in time. Check your connection, then try again.
+            </Text>
+            <PillButton icon="refresh" label="Try again" onPress={() => void portfolio.refetch()} tone="soft" />
           </View>
         ) : portfolio.data?.holdings.length ? (
           <View className="gap-4">
@@ -314,7 +326,7 @@ export function PortfolioFeature() {
               }))}
             />
             <View className="rounded-3xl bg-surface">
-              {portfolio.data.holdings.map((h, index) => (
+              {portfolio.data.holdings.slice(0, shown).map((h, index) => (
                 <Fragment key={h.mint}>
                   {index > 0 ? <ScanUiDivider /> : null}
                   <HoldingRow
@@ -324,6 +336,15 @@ export function PortfolioFeature() {
                   />
                 </Fragment>
               ))}
+              {portfolio.data.holdings.length > shown ? (
+                <>
+                  <ScanUiDivider />
+                  <ShowMoreRow
+                    onPress={() => setShown((n) => n + HOLDINGS_PAGE * 2)}
+                    remaining={portfolio.data.holdings.length - shown}
+                  />
+                </>
+              ) : null}
             </View>
           </View>
         ) : (
@@ -337,9 +358,9 @@ export function PortfolioFeature() {
           </View>
         )
       ) : history.isPending ? (
-        <View accessibilityLabel="Reading the history from Solana" accessibilityRole="progressbar" className="gap-3">
-          <Text className="text-sm text-muted">Reading the history from Solana. This takes a few seconds.</Text>
-          {Array.from({ length: 4 }, (_, i) => (
+        <View className="gap-3">
+          <ActivityLoading address={profile.address} />
+          {Array.from({ length: 3 }, (_, i) => (
             <Skeleton className="h-16 w-full rounded-2xl" key={i} />
           ))}
         </View>

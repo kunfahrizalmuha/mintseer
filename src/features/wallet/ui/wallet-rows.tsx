@@ -4,16 +4,14 @@ import { Pressable, View } from 'react-native'
 import { formatAge, formatPrice, formatSignedPercent, formatUsd } from '@/features/scan/util/format'
 import { openLink } from '@/features/scan/ui/scan-ui-section'
 import { NUMERIC } from '@/features/scan/ui/scan-ui-tokens'
+import { useTheme } from '@/features/shell/data-access/use-theme'
 import { Text } from '@/features/shell/ui/text'
 import { TokenLogo } from '@/features/shell/ui/token-logo'
 import type { Activity, Holding } from '@/features/wallet/data-access/wallet-chain'
 import { WSOL_MINT } from '@/features/wallet/data-access/wallet-chain'
+import { activityText, formatAmount } from '@/features/wallet/util/activity-text'
 
-// One way to show a token amount everywhere in the wallet: up to 6 decimals for small amounts, 2 for big ones.
-export function formatAmount(amount: number): string {
-  const digits = amount >= 1000 ? 2 : amount >= 1 ? 4 : 6
-  return amount.toLocaleString('en-US', { maximumFractionDigits: digits })
-}
+export { formatAmount }
 
 // A token in a wallet: logo, name, how many, what they are worth and the price behind it.
 export function HoldingRow({
@@ -82,51 +80,9 @@ const SOL_TOKEN = { image: null, mint: WSOL_MINT, name: 'Solana', symbol: 'SOL' 
 // One transaction in plain words: "Bought PUNCH, 73.23 PUNCH for 0.004 SOL, 5 min ago", with the token's logo.
 export function ActivityRow({ activity, mask = (t: string) => t }: { activity: Activity; mask?: (text: string) => string }) {
   const a = activity
-  const sol = `${formatAmount(a.sol)} SOL`
-  const tok = a.token ? `${formatAmount(a.token.amount)} ${a.token.symbol}` : sol
   const when = a.time ? `${formatAge(new Date(a.time * 1000).toISOString())} ago` : ''
   const logo = a.token ?? SOL_TOKEN
-
-  let title = 'Other activity'
-  let detail = 'Tap to see it on Solscan'
-  let amount = ''
-  let tone: 'pass' | 'fail' | 'muted' = 'muted'
-  switch (a.kind) {
-    case 'buy':
-      title = `Bought ${a.token?.symbol}`
-      detail = `${tok} for ${sol}`
-      amount = `+${tok}`
-      tone = 'pass'
-      break
-    case 'sell':
-      title = `Sold ${a.token?.symbol}`
-      detail = `${tok} for ${sol}`
-      amount = `-${tok}`
-      tone = 'fail'
-      break
-    case 'swap':
-      title = `Swapped ${a.other?.symbol} for ${a.token?.symbol}`
-      detail = `${formatAmount(a.other?.amount ?? 0)} ${a.other?.symbol} for ${tok}`
-      amount = `+${tok}`
-      tone = 'pass'
-      break
-    case 'receive':
-      title = `Received ${a.token ? a.token.symbol : 'SOL'}`
-      detail = tok
-      amount = `+${tok}`
-      tone = 'pass'
-      break
-    case 'send':
-      title = `Sent ${a.token ? a.token.symbol : 'SOL'}`
-      detail = tok
-      amount = `-${tok}`
-      tone = 'fail'
-      break
-    case 'failed':
-      title = 'Failed transaction'
-      detail = `Nothing moved; the network fee was ${formatAmount(a.fee)} SOL`
-      break
-  }
+  const { amount, detail, title, tone } = activityText(a)
   const toneClass = tone === 'pass' ? 'text-pass' : tone === 'fail' ? 'text-fail' : 'text-muted'
 
   return (
@@ -167,6 +123,27 @@ export function ActivityRow({ activity, mask = (t: string) => t }: { activity: A
           </Text>
         ) : null}
       </View>
+    </Pressable>
+  )
+}
+
+// A wallet can hold hundreds of tokens, mostly dust and spam airdrops. Drawing them all at once froze the screen for
+// seconds, so the largest come first and the rest a page at a time.
+export const HOLDINGS_PAGE = 25
+
+export function ShowMoreRow({ onPress, remaining }: { remaining: number; onPress: () => void }) {
+  const { tintColor } = useTheme()
+  const next = Math.min(remaining, HOLDINGS_PAGE * 2)
+  return (
+    <Pressable
+      accessibilityRole="button"
+      className="min-h-14 flex-row items-center justify-center gap-2 px-4"
+      onPress={onPress}
+    >
+      <Ionicons color={tintColor} name="chevron-down" size={18} />
+      <Text className="text-base font-semibold text-brand">
+        {next === remaining ? `Show the last ${remaining}` : `Show ${next} more of ${remaining}`}
+      </Text>
     </Pressable>
   )
 }

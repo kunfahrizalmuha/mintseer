@@ -123,7 +123,7 @@ export function ScanFeatureReport({ mint }: { mint: string }) {
       />
     )
   } else if (report.isPending) {
-    body = <ScanUiReportSkeleton />
+    body = <ScanUiReportSkeleton mint={mint} />
   } else if (report.isError) {
     const problem = problemFor(report.error)
     body = (

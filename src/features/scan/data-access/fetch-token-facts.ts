@@ -1,4 +1,5 @@
 import { ApiError, apiGet } from '@/features/api/api-client'
+import { startProgress } from '@/features/shell/data-access/load-progress'
 import { holderKind } from '@/features/scan/util/holder-kind'
 import { toNumber } from '@/features/scan/util/format'
 
@@ -181,12 +182,11 @@ export function holderChange7d(list: [string, number | string][]): { change: num
   return { before: before.count, change: ((last.count - before.count) / before.count) * 100 }
 }
 
-async function fetchJupiter(
-  mint: string,
-  decimals: number | null,
-  priceUsd: number | null,
-  solPriceUsd: number | null,
-): Promise<JupiterFacts> {
+type Pricing = { decimals: number | null; priceUsd: number | null; solPriceUsd: number | null }
+
+// The two quotes need nothing from the other facts, so they start with them; the price gap is worked out once the
+// token's price and decimals are known.
+async function fetchJupiter(mint: string, pricing: Promise<Pricing>): Promise<JupiterFacts> {
   if (mint === WSOL_MINT) return { status: 'not_applicable' }
   const quote = (params: Record<string, string | number>) =>
     apiGet<JupQuote>('/v1/jup/quote', { ...params, slippageBps: 300 }, { allowStatuses: [400] })
@@ -196,6 +196,7 @@ async function fetchJupiter(
   const sell = await quote({ amount: buy.outAmount, inputMint: mint, outputMint: WSOL_MINT })
   if (!sell?.outAmount || sell.error) return { status: 'no_sell_route' }
 
+  const { decimals, priceUsd, solPriceUsd } = await pricing
   const roundTripPct = (1 - Number(sell.outAmount) / LAMPORTS_PER_SOL) * 100
   const impact = toNumber(buy.priceImpactPct)
   let priceGapPct: number | null = null
@@ -206,17 +207,23 @@ async function fetchJupiter(
   return { priceGapPct, priceImpactPct: impact === null ? null : impact * 100, roundTripPct, status: 'ok' }
 }
 
-async function fetchLookalikes(
-  mint: string,
-  symbol: string,
-  coingeckoCoinId: string | null,
-  liquidityUsd: number | null,
-): Promise<LookalikeFacts> {
-  const search = await apiGet<CgList<CgPoolAttributes, CgSearchTokenAttributes>>(`${CG}/search/pools`, {
+type PoolSearch = CgList<CgPoolAttributes, CgSearchTokenAttributes> | null
+
+function searchSameSymbol(symbol: string): Promise<PoolSearch> {
+  return apiGet<CgList<CgPoolAttributes, CgSearchTokenAttributes>>(`${CG}/search/pools`, {
     include: 'base_token',
     network: 'solana',
     query: symbol,
   })
+}
+
+function readLookalikes(
+  search: PoolSearch,
+  mint: string,
+  symbol: string,
+  coingeckoCoinId: string | null,
+  liquidityUsd: number | null,
+): LookalikeFacts {
   const wanted = symbol.trim().toLowerCase()
   const others = (search?.included ?? []).filter(
     (item) =>
@@ -280,12 +287,18 @@ function securityFrom(chain: MintAccount | null, info: CgTokenInfoAttributes | n
   }
 }
 
+export const tokenProgressKey = (mint: string) => `token:${mint}`
+
 export async function fetchTokenFacts(mint: string, options: { rpcUrl?: string } = {}): Promise<TokenFacts> {
+  const progress = startProgress(tokenProgressKey(mint))
   const gaps: string[] = []
   const tokenPath = `${CG}/networks/solana/tokens/${mint}`
+  const afterAll = (step: string, requests: Promise<unknown>[]) =>
+    void Promise.allSettled(requests).then(() => progress.done(step))
 
-  const [tokenDoc, info, poolsDoc, holdersDoc, chartDoc, tradesDoc, pricesDoc, chain] = await Promise.all([
-    apiGet<CgDocument<CgTokenAttributes>>(tokenPath, {}, { allowNotFound: true }),
+  const tokenRequest = apiGet<CgDocument<CgTokenAttributes>>(tokenPath, {}, { allowNotFound: true })
+  const requests = [
+    tokenRequest,
     settle(apiGet<CgDocument<CgTokenInfoAttributes>>(`${tokenPath}/info`), 'token info', gaps),
     settle(
       apiGet<CgList<CgPoolAttributes, CgDexAttributes>>(`${tokenPath}/pools`, { include: 'dex', page: 1 }),
@@ -309,10 +322,37 @@ export async function fetchTokenFacts(mint: string, options: { rpcUrl?: string }
       gaps,
     ),
     readMintAccount(mint, options.rpcUrl),
-  ])
+  ] as const
+  afterAll('market', [requests[0], requests[6]])
+  afterAll('chain', [requests[7]])
+  afterAll('holders', [requests[1], requests[3], requests[4]])
+  afterAll('pools', [requests[2], requests[5]])
+
+  // The trial buy and sell and the copycat name search start now rather than after everything above.
+  let setPricing: (pricing: Pricing) => void = () => undefined
+  const pricing = new Promise<Pricing>((resolve) => (setPricing = resolve))
+  const jupiterRequest = fetchJupiter(mint, pricing).catch((): JupiterFacts => {
+    gaps.push('swap quotes')
+    return { status: 'unavailable' }
+  })
+  const searchRequest: Promise<PoolSearch | 'failed'> = tokenRequest.then(
+    (doc) => (doc?.data?.attributes?.symbol ? searchSameSymbol(doc.data.attributes.symbol) : null),
+  ).catch(() => 'failed' as const)
+  afterAll('jupiter', [jupiterRequest])
+  afterAll('names', [searchRequest])
+
+  const stage = await Promise.all(requests).catch((error: unknown) => {
+    // The quotes are waiting for a price that will not come; let them finish.
+    setPricing({ decimals: null, priceUsd: null, solPriceUsd: null })
+    throw error
+  })
+  const [tokenDoc, info, poolsDoc, holdersDoc, chartDoc, tradesDoc, pricesDoc, chain] = stage
 
   const t = tokenDoc?.data?.attributes
-  if (!t) throw new TokenNotFoundError()
+  if (!t) {
+    setPricing({ decimals: null, priceUsd: null, solPriceUsd: null })
+    throw new TokenNotFoundError()
+  }
   if (!chain) gaps.push('Solana mint account')
 
   const i = info?.data?.attributes ?? null
@@ -345,16 +385,15 @@ export async function fetchTokenFacts(mint: string, options: { rpcUrl?: string }
   const top10 = toNumber(distribution?.top_10)
   const chart = holderChange7d(chartDoc?.data?.attributes?.token_holders_list ?? [])
 
-  const [jupiter, lookalikes] = await Promise.all([
-    fetchJupiter(mint, decimals, priceUsd, solPriceUsd).catch((): JupiterFacts => {
-      gaps.push('swap quotes')
-      return { status: 'unavailable' }
-    }),
-    fetchLookalikes(mint, t.symbol, coingeckoCoinId, liquidityUsd).catch((): LookalikeFacts => {
-      gaps.push('name search')
-      return { status: 'unavailable' }
-    }),
-  ])
+  setPricing({ decimals, priceUsd, solPriceUsd })
+  const [jupiter, search] = await Promise.all([jupiterRequest, searchRequest])
+  let lookalikes: LookalikeFacts
+  if (search === 'failed') {
+    gaps.push('name search')
+    lookalikes = { status: 'unavailable' }
+  } else {
+    lookalikes = readLookalikes(search, mint, t.symbol, coingeckoCoinId, liquidityUsd)
+  }
 
   return {
     coingeckoCoinId,

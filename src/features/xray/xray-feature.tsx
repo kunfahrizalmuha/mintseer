@@ -2,8 +2,8 @@ import Ionicons from '@expo/vector-icons/Ionicons'
 import { useQuery } from '@tanstack/react-query'
 import { type Href, useRouter } from 'expo-router'
 import { Skeleton } from 'heroui-native/skeleton'
-import { type ComponentProps, Fragment, useEffect } from 'react'
-import { RefreshControl, ScrollView, View } from 'react-native'
+import { type ComponentProps, Fragment, useEffect, useState } from 'react'
+import { ActivityIndicator, RefreshControl, ScrollView, View } from 'react-native'
 
 import { apiGet } from '@/features/api/api-client'
 import { formatPercent, formatUsd, shortAddress, toNumber } from '@/features/scan/util/format'
@@ -13,11 +13,13 @@ import { NUMERIC } from '@/features/scan/ui/scan-ui-tokens'
 import { logEvent, upsertProfile, useProfiles } from '@/features/settings/data-access/app-store'
 import { useTheme } from '@/features/shell/data-access/use-theme'
 import { ActionButton } from '@/features/shell/ui/action-button'
+import { LoadingSteps } from '@/features/shell/ui/loading-steps'
 import { PressableScale } from '@/features/shell/ui/motion'
 import { Text } from '@/features/shell/ui/text'
 
 import { fetchWalletActivity, fetchWalletHoldings, type Holding } from '@/features/wallet/data-access/wallet-chain'
-import { ActivityRow, HoldingRow } from '@/features/wallet/ui/wallet-rows'
+import { ActivityLoading, useActivitySteps, useHoldingsSteps } from '@/features/wallet/ui/wallet-loading'
+import { ActivityRow, HOLDINGS_PAGE, HoldingRow, ShowMoreRow } from '@/features/wallet/ui/wallet-rows'
 import { followTrader, useTraders } from '@/features/copy/data-access/traders-store'
 import { showWatchView } from '@/features/watch/watch-feature-list'
 
@@ -25,9 +27,8 @@ import { openXrayChooser, rememberXray } from './xray-chooser'
 
 type IconName = ComponentProps<typeof Ionicons>['name']
 
-type PnlDoc = {
-  data?: { attributes?: { total_realized_pnl_usd?: number | string; total_unrealized_pnl_usd?: number | string } }
-}
+type Pnl = { total_realized_pnl_usd?: number | string; total_unrealized_pnl_usd?: number | string }
+type PnlDoc = { data?: { attributes?: Pnl } }
 
 // A holding is hard to sell when it is worth more than a tenth of all the money in its pools.
 function exitRisk(h: Holding): string | null {
@@ -39,18 +40,26 @@ function exitRisk(h: Holding): string | null {
   return null
 }
 
-// Holdings and transactions come straight from Solana (live); profit and loss from CoinGecko's wallet analysis.
-async function fetchXray(address: string) {
-  const [wallet, pnl, activity] = await Promise.all([
-    fetchWalletHoldings(address),
-    apiGet<PnlDoc>(`/v1/cg/onchain/wallets/${address}/pnl`, { networks: 'solana' }).catch(() => null),
-    fetchWalletActivity(address).catch(() => []),
-  ])
-  return { activity, list: wallet.holdings, pnl: pnl?.data?.attributes, total: wallet.total }
+// Profit and loss come from CoinGecko's wallet analysis; a wallet it has not analysed simply has none.
+async function fetchPnl(address: string): Promise<Pnl | null> {
+  const doc = await apiGet<PnlDoc>(`/v1/cg/onchain/wallets/${address}/pnl`, { networks: 'solana' })
+  return doc?.data?.attributes ?? null
 }
 
-function Stat({ icon, label, tone, value }: { icon: IconName; label: string; value: string; tone?: 'pass' | 'fail' | 'caution' }) {
-  const { mutedColor } = useTheme()
+function Stat({
+  icon,
+  label,
+  loading,
+  tone,
+  value,
+}: {
+  icon: IconName
+  label: string
+  value: string
+  tone?: 'pass' | 'fail' | 'caution'
+  loading?: boolean
+}) {
+  const { mutedColor, tintColor } = useTheme()
   const color = tone === 'pass' ? 'text-pass' : tone === 'fail' ? 'text-fail' : tone === 'caution' ? 'text-caution' : 'text-foreground'
   return (
     <View className="min-w-[46%] flex-1 gap-1 rounded-2xl bg-background p-3">
@@ -58,9 +67,16 @@ function Stat({ icon, label, tone, value }: { icon: IconName; label: string; val
         <Ionicons color={mutedColor} name={icon} size={14} />
         <Text className="text-xs text-muted">{label}</Text>
       </View>
-      <Text className={`text-lg font-semibold ${color}`} numberOfLines={1} style={NUMERIC}>
-        {value}
-      </Text>
+      {loading ? (
+        <View accessibilityLabel={`${label} is loading`} className="h-7 flex-row items-center gap-2">
+          <ActivityIndicator color={tintColor} size="small" />
+          <Text className="text-sm text-muted">Loading</Text>
+        </View>
+      ) : (
+        <Text className={`text-lg font-semibold ${color}`} numberOfLines={1} style={NUMERIC}>
+          {value}
+        </Text>
+      )}
     </View>
   )
 }
@@ -87,7 +103,25 @@ export function XrayFeature({ address }: { address: string }) {
   const { active, items } = useProfiles()
   const mine = items.find((p) => p.address === address)
   const copying = useTraders().some((t) => t.address === address)
-  const query = useQuery({ enabled: valid, queryFn: () => fetchXray(address), queryKey: ['xray', address], staleTime: 60_000 })
+  // Three reads that show up as each one lands, instead of one wait for all of them. The keys are the ones the
+  // Wallet screen uses, so a wallet already open there shows here at once.
+  const holdings = useQuery({
+    enabled: valid,
+    queryFn: () => fetchWalletHoldings(address),
+    queryKey: ['wallet-holdings', address],
+    staleTime: 30_000,
+  })
+  const activity = useQuery({
+    enabled: valid,
+    queryFn: () => fetchWalletActivity(address),
+    queryKey: ['wallet-activity', address],
+    staleTime: 30_000,
+  })
+  const pnl = useQuery({ enabled: valid, queryFn: () => fetchPnl(address), queryKey: ['wallet-pnl', address], staleTime: 60_000 })
+  const [pulling, setPulling] = useState(false)
+  const [shown, setShown] = useState(HOLDINGS_PAGE)
+  const holdingSteps = useHoldingsSteps(valid ? address : '')
+  const activitySteps = useActivitySteps(valid ? address : '')
 
   useEffect(() => {
     if (!valid) return
@@ -95,13 +129,14 @@ export function XrayFeature({ address }: { address: string }) {
     logEvent('wallet', 'X-rayed a wallet', shortAddress(address))
   }, [address, valid])
 
-  const data = query.data
-  const list = data?.list ?? []
+  const data = holdings.data
+  const list = data?.holdings ?? []
   const flagged = list.map((b) => ({ b, flag: exitRisk(b) })).filter((x) => x.flag)
   const riskyValue = flagged.reduce((sum, x) => sum + (x.b.valueUsd ?? 0), 0)
   const riskShare = data?.total ? (riskyValue / data.total) * 100 : 0
-  const realized = toNumber(data?.pnl?.total_realized_pnl_usd ?? null)
-  const unrealized = toNumber(data?.pnl?.total_unrealized_pnl_usd ?? null)
+  const realized = toNumber(pnl.data?.total_realized_pnl_usd ?? null)
+  const unrealized = toNumber(pnl.data?.total_unrealized_pnl_usd ?? null)
+  const history = activity.data ?? []
   const verdict =
     riskShare >= 40
       ? { text: 'Much of this wallet sits in tokens that are hard to sell or unverified.', tone: 'text-fail' }
@@ -113,7 +148,17 @@ export function XrayFeature({ address }: { address: string }) {
     <ScrollView
       className="flex-1 bg-background"
       contentContainerClassName="gap-6 px-4 pt-4 pb-10"
-      refreshControl={valid ? <RefreshControl onRefresh={() => void query.refetch()} refreshing={query.isRefetching} /> : undefined}
+      refreshControl={
+        valid ? (
+          <RefreshControl
+            onRefresh={() => {
+              setPulling(true)
+              void Promise.all([holdings.refetch(), activity.refetch(), pnl.refetch()]).finally(() => setPulling(false))
+            }}
+            refreshing={pulling}
+          />
+        ) : undefined
+      }
     >
       <View className="gap-3">
         <View className="flex-row items-center gap-3">
@@ -165,17 +210,30 @@ export function XrayFeature({ address }: { address: string }) {
           <Text className="text-base text-foreground">This is not a Solana wallet address.</Text>
           <ActionButton icon="scan-circle" label="Pick a wallet to X-ray" onPress={openXrayChooser} tone="brand" />
         </View>
-      ) : query.isPending ? (
-        <View accessibilityLabel="Reading the wallet" accessibilityRole="progressbar" className="gap-3">
-          <Skeleton className="h-44 w-full rounded-3xl" />
-          {Array.from({ length: 5 }, (_, i) => (
+      ) : holdings.isPending ? (
+        <View className="gap-3">
+          <LoadingSteps
+            steps={[
+              ...holdingSteps,
+              {
+                detail: activitySteps[1].detail,
+                fraction: activitySteps[1].fraction,
+                label: 'Recent transactions',
+                state: activity.isPending ? 'working' : 'done',
+              },
+              { label: 'Profit and loss from CoinGecko', state: pnl.isPending ? 'working' : 'done' },
+            ]}
+            title="X-raying this wallet"
+          />
+          {Array.from({ length: 3 }, (_, i) => (
             <Skeleton className="h-16 w-full rounded-2xl" key={i} />
           ))}
         </View>
-      ) : query.isError || !data ? (
+      ) : holdings.isError || !data ? (
         <View className="gap-3 rounded-3xl bg-surface p-4">
           <Text className="text-base text-foreground">Could not read this wallet right now.</Text>
-          <ActionButton icon="refresh" label="Try again" onPress={() => void query.refetch()} />
+          <Text className="text-sm leading-5 text-muted">The Solana network did not answer in time. Check your connection, then try again.</Text>
+          <ActionButton icon="refresh" label="Try again" onPress={() => void holdings.refetch()} />
         </View>
       ) : (
         <>
@@ -197,12 +255,14 @@ export function XrayFeature({ address }: { address: string }) {
               <Stat
                 icon="cash-outline"
                 label="Realized profit"
+                loading={pnl.isPending}
                 tone={realized === null || realized === 0 ? undefined : realized > 0 ? 'pass' : 'fail'}
                 value={realized === null ? 'No data' : signed(realized)}
               />
               <Stat
                 icon="trending-up-outline"
                 label="Unrealized profit"
+                loading={pnl.isPending}
                 tone={unrealized === null || unrealized === 0 ? undefined : unrealized > 0 ? 'pass' : 'fail'}
                 value={unrealized === null ? 'No data' : signed(unrealized)}
               />
@@ -215,7 +275,7 @@ export function XrayFeature({ address }: { address: string }) {
 
           {list.length ? (
             <ScanUiSection collapseKey="xray-holdings" icon="layers-outline" note="Largest first. Tap a token for its full check." title="Holdings">
-              {list.map((h, index) => (
+              {list.slice(0, shown).map((h, index) => (
                 <Fragment key={h.mint}>
                   {index > 0 ? <ScanUiDivider /> : null}
                   <HoldingRow
@@ -228,6 +288,12 @@ export function XrayFeature({ address }: { address: string }) {
                   />
                 </Fragment>
               ))}
+              {list.length > shown ? (
+                <>
+                  <ScanUiDivider />
+                  <ShowMoreRow onPress={() => setShown((n) => n + HOLDINGS_PAGE * 2)} remaining={list.length - shown} />
+                </>
+              ) : null}
             </ScanUiSection>
           ) : (
             <View className="rounded-3xl bg-surface p-4">
@@ -235,21 +301,32 @@ export function XrayFeature({ address }: { address: string }) {
             </View>
           )}
 
-          {data.activity.length ? (
+          {activity.isPending ? (
+            <ActivityLoading address={address} />
+          ) : history.length ? (
             <ScanUiSection
               collapseKey="xray-trades"
               icon="swap-vertical"
               note="Newest first, read live from Solana. Tap one to see it on Solscan."
               title="Recent activity"
             >
-              {data.activity.map((activity, index) => (
-                <Fragment key={activity.signature}>
+              {history.map((item, index) => (
+                <Fragment key={item.signature}>
                   {index > 0 ? <ScanUiDivider /> : null}
-                  <ActivityRow activity={activity} />
+                  <ActivityRow activity={item} />
                 </Fragment>
               ))}
             </ScanUiSection>
-          ) : null}
+          ) : activity.isError ? (
+            <View className="gap-3 rounded-3xl bg-surface p-4">
+              <Text className="text-base text-foreground">Could not read the recent activity.</Text>
+              <ActionButton icon="refresh" label="Try again" onPress={() => void activity.refetch()} />
+            </View>
+          ) : (
+            <View className="rounded-3xl bg-surface p-4">
+              <Text className="text-base text-muted">No transactions for this wallet on Solana yet.</Text>
+            </View>
+          )}
           <Text className="text-xs text-muted">
             Holdings and activity read live from Solana. Names, logos, prices and profit provided by CoinGecko.
           </Text>

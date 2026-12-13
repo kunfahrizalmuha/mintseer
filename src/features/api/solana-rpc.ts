@@ -23,6 +23,127 @@ const DIRECT_RETRY_MS = 10 * 60 * 1000
 const PROXIED: SolanaNetwork[] = ['mainnet', 'devnet']
 const directDownUntil: Partial<Record<SolanaNetwork, number>> = {}
 
+// ---------- Mainnet reads: the right host for each call, and no waiting on a slow one ----------
+//
+// The official host answers every method and keeps all history, but refuses transaction reads after a handful per
+// second. PublicNode reads many transactions at once but keeps only recent weeks, and refuses "indexed" lookups
+// (token accounts, supply, largest holders) without a personal token. So each read goes to the host that serves it
+// best, and when that host has not answered within HEDGE_MS the next one is asked too; the first good answer wins.
+// A refused or silent host is skipped for a while, for that method only when it was just busy.
+const PUBLICNODE_MAINNET = 'https://solana-rpc.publicnode.com'
+const INDEXED_METHODS = new Set([
+  'getProgramAccounts',
+  'getTokenAccountsByDelegate',
+  'getTokenAccountsByOwner',
+  'getTokenLargestAccounts',
+  'getTokenSupply',
+])
+const HISTORY_METHODS = new Set(['getTransaction'])
+const HEDGE_MS = 1_500
+const BUSY_COOLDOWN_MS = 20_000
+const DOWN_COOLDOWN_MS = 2 * 60_000
+
+type MainnetRoute = 'official' | 'publicnode' | 'proxy'
+const coolUntil = new Map<string, number>()
+
+// The host answered, but said no: too many requests, or a method it does not serve.
+class HostRefused extends Error {}
+// The host does not have it (an older transaction PublicNode no longer keeps); the next host is asked, and this one
+// is not skipped afterwards.
+class NotOnHost extends Error {}
+
+function methodsIn(payload: unknown): string[] {
+  const calls = (Array.isArray(payload) ? payload : [payload]) as { method?: unknown }[]
+  return calls.map((call) => call?.method).filter((method): method is string => typeof method === 'string')
+}
+
+function routesFor(methods: string[]): MainnetRoute[] {
+  const routes: MainnetRoute[] = methods.some((m) => INDEXED_METHODS.has(m))
+    ? ['official', 'proxy']
+    : methods.length && methods.every((m) => HISTORY_METHODS.has(m))
+      ? ['publicnode', 'official', 'proxy']
+      : ['official', 'publicnode', 'proxy']
+  const now = Date.now()
+  const cooling = (route: MainnetRoute) =>
+    (coolUntil.get(route) ?? 0) > now || methods.some((m) => (coolUntil.get(`${route}:${m}`) ?? 0) > now)
+  // Hosts that just failed move to the back; they are still the last resort.
+  return [...routes.filter((r) => !cooling(r)), ...routes.filter(cooling)]
+}
+
+function coolDown(route: MainnetRoute, methods: string[], error: unknown) {
+  if (error instanceof NotOnHost) return
+  if (error instanceof HostRefused) {
+    for (const m of methods) coolUntil.set(`${route}:${m}`, Date.now() + BUSY_COOLDOWN_MS)
+  } else coolUntil.set(route, Date.now() + DOWN_COOLDOWN_MS)
+}
+
+// A JSON-RPC answer that only says "slow down" or "not here" is a refusal, not an answer.
+function refusal(body: unknown): boolean {
+  const items = (Array.isArray(body) ? body : [body]) as { error?: { code?: number; message?: string } }[]
+  return items.some(
+    (item) =>
+      item?.error &&
+      (item.error.code === 429 || /too many requests|rate limit|request blocked|personal token/i.test(item.error.message ?? '')),
+  )
+}
+
+async function askMainnet(route: MainnetRoute, payload: unknown, signal: AbortSignal): Promise<unknown> {
+  if (route === 'proxy') return viaProxy('mainnet', payload, signal)
+  const body = await postJson(route === 'official' ? PUBLIC_RPC.mainnet : PUBLICNODE_MAINNET, payload, DIRECT_TIMEOUT_MS, signal)
+  if (refusal(body)) throw new HostRefused('rpc host refused the request')
+  if (route === 'publicnode' && methodsIn(payload).includes('getTransaction')) {
+    const items = (Array.isArray(body) ? body : [body]) as { result?: unknown; error?: unknown }[]
+    if (items.some((item) => !item?.error && item?.result === null)) throw new NotOnHost('transaction not kept here')
+  }
+  return body
+}
+
+function readMainnet(payload: unknown, outer?: AbortSignal): Promise<unknown> {
+  const methods = methodsIn(payload)
+  const routes = routesFor(methods)
+  return new Promise((resolve, reject) => {
+    const controllers: AbortController[] = []
+    let next = 0
+    let running = 0
+    let settled = false
+    let lastError: unknown = new RpcError('Could not reach the Solana network. Check your connection and try again.')
+    let hedge: ReturnType<typeof setTimeout> | undefined
+    const finish = (done: () => void) => {
+      if (settled) return
+      settled = true
+      clearTimeout(hedge)
+      outer?.removeEventListener('abort', onOuterAbort)
+      for (const controller of controllers) controller.abort()
+      done()
+    }
+    const onOuterAbort = () => finish(() => reject(new Error('aborted')))
+    const launch = () => {
+      if (settled || next >= routes.length) return
+      const route = routes[next++]
+      const controller = new AbortController()
+      controllers.push(controller)
+      running += 1
+      clearTimeout(hedge)
+      if (next < routes.length) hedge = setTimeout(launch, HEDGE_MS)
+      askMainnet(route, payload, controller.signal).then(
+        (body) => finish(() => resolve(body)),
+        (error) => {
+          running -= 1
+          if (settled) return
+          lastError = error
+          coolDown(route, methods, error)
+          // A failure hands over at once instead of waiting for the hedge timer.
+          if (next < routes.length) launch()
+          else if (running === 0) finish(() => reject(lastError))
+        },
+      )
+    }
+    if (outer?.aborted) return reject(new Error('aborted'))
+    outer?.addEventListener('abort', onOuterAbort)
+    launch()
+  })
+}
+
 export class RpcError extends Error {
   // The network's own words, kept for the activity log and for callers that branch on them.
   readonly detail: string
@@ -83,9 +204,8 @@ async function postJson(url: string, payload: unknown, timeoutMs: number, outer?
       signal: controller.signal,
     })
     // A host that refuses this network (403) or is overloaded counts as unreachable.
-    if (response.status === 403 || response.status === 429 || response.status >= 500) {
-      throw new Error(`rpc host answered ${response.status}`)
-    }
+    if (response.status === 403 || response.status === 429) throw new HostRefused(`rpc host answered ${response.status}`)
+    if (response.status >= 500) throw new Error(`rpc host answered ${response.status}`)
     // Some mobile networks answer for a host they block with their own web page; that is not an RPC answer.
     if (!(response.headers.get('content-type') ?? '').includes('json')) throw new Error('rpc host answered with a page')
     return await response.json()
@@ -119,6 +239,8 @@ export async function solanaRpcRaw(
   const url = options.url ?? (network ? PUBLIC_RPC[network] : PUBLIC_RPC.mainnet)
   // A custom RPC address set by the user is used as is.
   if (!network || !PROXIED.includes(network)) return postJson(url, payload, DIRECT_TIMEOUT_MS, options.signal)
+  // Mainnet reads pick their host per method. Sending a transaction keeps the one path its retries were built for.
+  if (network === 'mainnet' && !methodsIn(payload).includes('sendTransaction')) return readMainnet(payload, options.signal)
 
   const preferProxy = (directDownUntil[network] ?? 0) > Date.now()
   if (!preferProxy) {

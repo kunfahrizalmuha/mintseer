@@ -181,7 +181,8 @@ Code: `src/features/browser/` (bridge script, site check, connected apps).
 ## 5. Staying online on blocked networks
 
 Some mobile carriers block `*.workers.dev` or cannot reach the public Solana host. The app works around both
-without the person doing anything.
+without the person doing anything. A busy Solana host is skipped for that kind of call for 20 seconds, a silent one
+for two minutes, so one slow host never holds a screen up.
 
 ```mermaid
 flowchart TD
@@ -191,9 +192,11 @@ flowchart TD
   Call -->|"host stops answering"| Other["Try the other host once"]
   Other --> Call
 
-  RPCStart["A Solana call"] --> Direct["Public Solana RPC, direct"]
-  Direct -->|"works"| Done["Answer"]
-  Direct -->|"blocked or down"| ViaProxy["Same call through the proxy<br/>for the next 10 minutes"]
+  RPCStart["A Solana read"] --> Pick["The host that serves this call best<br/>official host or PublicNode, direct"]
+  Pick -->|"answers"| Done["Answer"]
+  Pick -->|"no answer in 1.5 s, or refused"| Next["The next host is asked too<br/>first answer wins"]
+  Next --> Done
+  Next -->|"still nothing"| ViaProxy["Same call through the proxy"]
   ViaProxy --> Done
 ```
 

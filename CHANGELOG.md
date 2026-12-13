@@ -1,0 +1,110 @@
+# Changelog
+
+Every Mintseer release, newest first (dates in UTC). The newest APK is always on the [latest release](https://github.com/kunfahrizalmuha/mintseer/releases/latest), and the code of each version stays under its git tag (for example `v1.3.2`).
+
+## 1.3.9 (2026-12-13)
+
+- **Fast wallet screens.** Wallet X-ray, the Wallet tab and its history open in one to three seconds instead of ten or more. Each Solana read goes to the host that serves it best, and the next host is asked after 1.5 seconds instead of waiting.
+- **Loading you can follow.** Every slow screen shows a card with a spinner, the seconds so far, a bar that fills and each step ticking off, such as transactions read (6 of 15).
+- **X-ray fills in as it lands.** Balances show first; recent activity and profit follow. Wallets with hundreds of tokens show the largest 25 first, with Show more.
+- **History that names every trade.** Buys, sells and token-to-token swaps are read from the wallet's own balance changes, whatever exchange ran them, with where they ran: Jupiter, DFlow, Meteora DLMM, Raydium, Orca, PumpSwap, Pump.fun and more. Solana's newer transaction format is read too.
+- **Plain words for the rest.** Pump.fun fee shares, swaps whose result went to another wallet, bot trades and closed token accounts each get their own line.
+- **Spam warnings.** Zero-value transfers (address poisoning) and unrequested NFTs are flagged in the history.
+- **Faster token checks.** The trial buy and sell and the copycat search start at once instead of after the rest.
+
+## 1.3.8 (2026-12-13)
+
+Your wallet, live and in plain words:
+
+- **Read live from Solana.** Holdings come straight from the chain, so right after a buy the new token is there and your SOL is lower, and a sold token is gone. Before, they came from a wallet index that trails the chain by minutes.
+- **How many, not only how much.** Every holding shows the token amount next to its value, price and 24 hour change. Wallet X-ray shows the same, plus each token's share of the wallet.
+- **History that says what happened.** "Bought Punch, 75.03 Punch for 0.0047 SOL, 12 minutes ago", with the token's logo, the amounts and the dollar value. Sold, Swapped, Sent, Received and Failed too, in the Wallet tab and in Wallet X-ray.
+- **Always up to date.** A confirmed buy, sell or transfer refreshes every wallet view at once, and Send now waits for Solana to confirm.
+- **Fewer "busy" errors.** When Jupiter briefly limits requests, Mintseer and its server retry by themselves.
+
+## 1.3.7 (2026-12-13)
+
+Buying and selling, tested with real swaps on Solana mainnet:
+
+- **Swaps land.** Your wallet app signs once; Mintseer sends the transaction once it is back on screen and retries through its own server, so a short network gap after approving no longer loses the swap.
+- **Fresh price at the tap.** The swap is built from a quote fetched the moment you tap, and a new "Price move allowed" choice (1%, 3% or 5%) defaults to 3% for small, fast-moving tokens, so swaps stop failing whenever the price ticks.
+- **A success popup.** After Solana confirms a buy or a sell, a popup says what you got, links to Solscan, and offers the next step: see the price chart, open your wallet, or sell (or buy again). A swap that fails when it runs says so in plain words.
+- **Where your keys live.** The Wallets screen explains that only your wallet app holds your private key and recovery phrase, how to see them in Phantom, and never to paste them anywhere.
+
+## 1.3.6 (2026-12-13)
+
+Swaps you approve now reach Solana, even on a shaky phone connection:
+
+- Your wallet app (Phantom, Seed Vault) now signs **and sends** a swap or transfer, over its own connection to Solana (Mobile Wallet Adapter's sign and send). Before, Mintseer sent it right as it came back from the wallet, and a network gap at that moment could fail an approved swap with "Could not reach the Solana network".
+- For a wallet that only signs, Mintseer waits until it is back on screen and retries the send up to five times. A transaction that already landed counts as sent.
+- Quotes and prices stop refreshing while another app is in front, so they no longer turn into "Could not reach the Mintseer server" while you approve in your wallet. A failed refresh keeps the last good quote on screen, and a missing quote has a Try again button.
+
+## 1.3.5 (2026-12-13)
+
+Plainer words, so people new to crypto are not lost:
+
+- Prices read naturally: $0.00007302 instead of the short trader notation, which now appears only for tiny prices and on home screen widgets.
+- The shortcut for copy traders is called Traders, and its screen says exactly what Copy does: it opens the same token, you choose the amount, your wallet approves.
+- Each network is explained in plain words (Mainnet: real SOL and tokens; Devnet and Testnet: free test SOL with no value).
+- Settings shows Developer tools as what they are, and Explore says Market cap in full.
+
+## 1.3.4 (2026-12-13)
+
+Fairer checks for real project tokens:
+
+- When the power to print or freeze a token is held by a program (a program-derived address that only follows that program's own rules, as with SKR staking rewards or liquid staking tokens), the check is now a caution with an explanation instead of a critical fail. A power held by an ordinary wallet still fails.
+- The big holders check counts program accounts (staking vaults, trading pools, shared vaults) apart from personal wallets, and judges the personal share.
+
+The real Seeker token (SKR) no longer shows as Risky or Avoid: it now reads Looks OK, with its three cautions explained. JitoSOL and mSOL are fixed the same way. Fake copies and fresh risky tokens are still caught.
+
+## 1.3.3 (2026-12-12)
+
+- The "Seeker verified" badge and the unlimited watchlist now need a wallet you connected in your wallet app. A watch-only address you paste only shows that it holds a Seeker Genesis Token.
+- The update card accepts only Mintseer's own release links, with a stricter check.
+
+## 1.3.2 (2026-12-12)
+
+This release fixes wallet and network errors on mainnet.
+
+- Every wallet and network error now reads as a plain sentence that says what to do, in place of codes like "-32603/Error while processing sign request" or "java.util.concurrent.CancellationException".
+- Swaps and transfers check your balance, the network fee and Solana's minimum balance before your wallet opens. A swap that cannot work stops with the reason, before you sign anything.
+- Connecting and signing happen in one visit to your wallet app, instead of two approvals.
+- If your wallet app drops Mintseer's approval, Mintseer asks again and signs in the same visit. If the wallet has switched to another account, it stops and tells you, rather than signing with the wrong one.
+- Send and Trade show which wallet signs. Send also shows its balance and has a Max button.
+- Connecting a different wallet keeps your current one until the new one is approved.
+
+## 1.3.1 (2026-12-09)
+
+- The how-to tour has seven steps now: two new ones show copy traders and Wallet X-ray, and the watch step shows the widgets with logos and charts.
+
+## 1.3.0 (2026-12-09)
+
+- **Copy traders.** In the Watch tab, follow any wallet or pick one from the busiest traders in today's trending tokens. Mintseer checks in the background and alerts you when a followed wallet buys or sells; filter alerts by size and by buys or sells. Every trade has a Copy button that opens the same swap for your own wallet to approve. Nothing is traded automatically.
+- **Wallet X-ray for any wallet.** The X-ray button asks which wallet: one of yours, or any address you paste. The X-ray shows total value, realized and unrealized profit, the share of value in hard-to-sell tokens, holdings with logos, and recent trades. Follow or copy the wallet from there.
+- **Richer widgets.** Every token on a widget now has its logo, and where there is room a 24 hour sparkline and the market cap.
+- **Two new widgets.** Token chart (a large 24 hour chart with market cap, pool money and risk) and Traders you follow (their latest trades). Nine designs in total.
+- New Scan shortcuts: X-ray and Copy.
+
+Signing is unchanged: once a wallet is connected, a swap asks for one approval in your wallet app and nothing else. Mintseer holds no keys.
+
+## 1.2.0 (2026-12-09)
+
+- **How-to tour.** A five-step popup with screen recordings of the app, with Skip, close and "Do not show again". Reopen it from the ? button on Scan or from Settings.
+- **No wallet yet?** Connecting on a phone without a wallet app opens a guide to install Phantom, Solflare or Backpack and create a wallet in three steps.
+- **Alerts per token.** Edit alerts on any watched token: price targets, market cap targets, a move alert of 5 to 50% (up, down or both), regular price updates from every 15 minutes to daily, and mute.
+- **Five new widgets.** Token strip, biggest movers, token grid, risk check and ticker join the watchlist and one-token widgets. Add widget now opens a picker.
+- **Shortcuts you choose.** Add or remove any of 17 round shortcuts on the Scan home (News, Stocks, Top, New, Swap, Send, Receive and more). Try one shows a new mix of tokens each time, with a Shuffle button.
+- **Token report jump buttons.** Chart, Market, Trades, Checks, Holders, Pools and Links scroll straight to that part.
+- **Links.** Websites ask once whether to open in the Mintseer browser (always a new tab) or the phone's browser; change it in Settings. Social links open their own app.
+- **Connected apps** shows which wallet each site is connected with, opens the site on tap, and can disconnect one or all.
+- **Browser.** Warns when the phone's Android System WebView is too old to draw modern dApps correctly, with a button to update it.
+- Settings: Manage wallets opens inside Settings, and every row now does something.
+
+## 1.1.1 (2026-12-07)
+
+- **Use Solana dApps inside Mintseer.** Jupiter, Raydium and other Wallet Standard dApps list a "Mintseer" wallet. Pick it and your wallet app (Seed Vault on Seeker, Phantom or Solflare) opens to approve. Wallet buttons that would open a download page now offer the wallet app instead.
+- **Buy, sell and send on any network.** When the phone cannot reach the public Solana servers, requests go through the Mintseer proxy.
+- **Safer transactions.** Swaps are checked before your wallet opens (you pay the fee, you are the only signer, only Jupiter and standard Solana programs). Send accepts a wallet address only, refuses token addresses, and shows the full address to confirm.
+- **Safer browsing.** Sites with letters from other alphabets get a warning, pages must ask before opening other apps, and a site's own Disconnect really disconnects.
+- Intro banners on the Scan home, the wallet address centered under the balance, and fixes for the Scan tab and for permission buttons that stopped asking.
+- App data is no longer included in Android cloud backups, and the update button only opens this repository's releases.

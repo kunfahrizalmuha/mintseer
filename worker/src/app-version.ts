@@ -5,16 +5,19 @@ import { dataResponse } from './http'
 // constant and redeploy, or set the APP_LATEST_JSON variable on the host to the same shape (no code change).
 export const APP_LATEST = {
   notes: [
-    'Your wallet is read live from Solana: right after a buy the new token is there and your SOL is lower, and a sold token is gone.',
-    'History in plain words with token logos: Bought PUNCH, 73.23 PUNCH for 0.004 SOL; Sold, Swapped, Sent and Received too.',
-    'Holdings show how many of each token you have, next to their value and price. Wallet X-ray shows the same for any wallet.',
-    'After a buy or a sell, Mintseer waits for Solana to confirm it, then shows what you got with quick ways to the chart, your wallet, or the other side of the trade.',
-    'Swaps are built from a price fetched the moment you tap, with 1%, 3% or 5% price movement allowed.',
+    'Wallet X-ray, your wallet and its history open in one to three seconds instead of ten or more.',
+    'Every loading screen now shows what it is doing: each step ticks off, transactions count up (6 of 15), and the seconds run.',
+    'X-ray shows the balances as soon as they land; recent activity and profit fill in on their own. Wallets with hundreds of tokens show the largest 25 first, with Show more.',
+    'History reads Solana\'s newer transaction format too; those used to show up as Other activity.',
+    'Every buy, sell and swap is named whatever exchange ran it, with where it ran: Jupiter, DFlow, Meteora DLMM, Raydium, Orca, PumpSwap, Pump.fun and more.',
+    'History also names fee shares, closed token accounts and bot trades, and warns about zero-value transfers and unrequested NFTs, which are usually scams.',
+    'Token checks start the trial buy and sell and the copycat search at once, so the verdict comes sooner.',
+    'If one Solana server is busy or blocked on your network, the next one is asked after 1.5 seconds instead of waiting.',
   ],
   publishedAt: '2026-12-14',
   url: 'https://github.com/kunfahrizalmuha/mintseer/releases/latest',
-  version: '1.3.8',
-  versionCode: 13,
+  version: '1.3.9',
+  versionCode: 14,
 }
 
 type Latest = typeof APP_LATEST

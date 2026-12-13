@@ -150,7 +150,7 @@ apksigner verify --print-certs Mintseer.apk
 | Wallet X-ray | Pick one of your wallets or paste any address: total value, realized and unrealized profit, share of value in hard-to-sell tokens, holdings with logos and amounts, and recent activity (what was bought, sold, swapped, sent or received, and how much), read live from Solana. Follow or copy the wallet from there |
 | Shortcuts and links | The round shortcuts on the Scan home are yours to pick: add or remove any of 19 (News, Stocks, Top, New, Swap, Send, Receive and more), up to 15 at a time. A token report has jump buttons to each of its parts. Website links ask once whether to open in the Mintseer browser (always a new tab) or the phone's browser, and the choice can be changed in Settings; social links open their own app. The browser warns when the phone's Android System WebView is too old to draw modern dApps correctly |
 | First run | A seven-step "how to use" tour with screen recordings of the app (skip, close, "Do not show again"; reopen it from the ? button or Settings). The Try one row shows a new mix of real tokens every time, including live trending ones. With no wallet app on the phone, connecting opens a guide to install Phantom, Solflare or Backpack and create a wallet |
-| Wallet | Several wallets (connected or watch-only), total value in any currency, holdings with logos, token amounts and value read live from Solana (a swap shows up the moment it confirms), history in plain words with logos ("Bought PUNCH, 73.23 PUNCH for 0.004 SOL"), receive (QR), send SOL, swap, Wallet X-ray of any address |
+| Wallet | Several wallets (connected or watch-only), total value in any currency, holdings with logos, token amounts and value read live from Solana (a swap shows up the moment it confirms), history in plain words with logos ("Bought PUNCH, 73.23 PUNCH for 0.004 SOL on Jupiter"): buys, sells and token-to-token swaps are read from the wallet's own balance changes, so they show up whatever exchange or router ran them (Jupiter, DFlow, Meteora DLMM, Raydium, Orca, PumpSwap, Pump.fun and others), and zero-value transfers and unrequested NFTs are flagged as likely spam; receive (QR), send SOL, swap, Wallet X-ray of any address |
 | Trade | Buy and sell any token through Jupiter, signed in your wallet with Mobile Wallet Adapter |
 | Browser | Tabs with page previews, recents, bookmarks, and 23 verified Solana sites. Every address gets a site check: official sites show a green shield, lookalike phishing addresses (`jup-ag.com`, `phantom-wallet.claim.io`) get a red warning and a prompt before any wallet connect. Every page sees a "Mintseer" wallet (Wallet Standard): connecting and signing open your wallet app (Seed Vault on Seeker, Phantom, Solflare) through Mobile Wallet Adapter, so dApps such as pump.fun work without leaving the app. Wallet buttons that would open a download page open the wallet app instead |
 | Settings | Display currency (every fiat currency CoinGecko supports), network, alert thresholds, theme, app lock with biometrics, hide balances, activity log, erase data |
@@ -249,10 +249,14 @@ example some Indonesian carriers) block `*.workers.dev`. On launch the app asks 
 the first one that answers, and switches to the other if it stops answering. Both hosts share the same allowlist
 and key handling; the Pages host has a softer rate limit, counted per instance (`worker/node/pages-function.ts`, built with `npm run build:pages`).
 
-Solana RPC calls go straight to the public RPC host first. Some networks cannot resolve or reach
-`api.mainnet-beta.solana.com`, so a failed call is retried through `/v1/rpc` on the proxy (PublicNode first, because
-the Solana Foundation host refuses Cloudflare addresses), and the app keeps using the proxy for ten minutes before it
-tries the direct host again (`src/features/api/solana-rpc.ts`).
+Solana reads on mainnet go straight from the phone to the host that serves each call best. Transaction details go
+to PublicNode first (it reads many at once but keeps only recent weeks); everything else, including the list of a
+wallet's transactions, goes to `api.mainnet-beta.solana.com` (it keeps all history but refuses transaction reads after
+a handful per second). If that host has not answered within 1.5 seconds, or refuses, the next one is asked too and
+the first answer wins; the last resort is `/v1/rpc` on the proxy, which asks a private Helius RPC first (its key is a
+server secret, `SOLANA_RPC_URL`, never in the app), then PublicNode and the official host. A busy host is skipped for that method for 20
+seconds, a silent one for two minutes. Sending a transaction keeps one path: the official host, then the proxy
+(`src/features/api/solana-rpc.ts`).
 
 ## Security
 
@@ -321,7 +325,7 @@ Manager and set `ANDROID_CMAKE_DIR` to its folder before `npx expo prebuild`.
 | `src/features/scan/` | The 19 checks (`util/risk-rules.ts`), CoinGecko and Solana data loading, the report UI |
 | `src/features/browser/` | In-app browser, site check, the Wallet Standard bridge to Mobile Wallet Adapter |
 | `src/features/trade/`, `src/features/portfolio/` | Jupiter swaps with the transaction check, wallet, send and receive |
-| `src/features/api/` | Proxy client with two hosts, Solana RPC with direct-then-proxy fallback |
+| `src/features/api/` | Proxy client with two hosts, Solana RPC that picks a host per call and asks the next one after 1.5 seconds |
 | `worker/` | Cloudflare Worker proxy (also runs as a Pages Function and a Node server) |
 | `ARCHITECTURE.md` | Six diagrams of how the app, the proxy and the data sources fit together |
 | `brand/`, `DESIGN.md` | Brand kit and design contract |
