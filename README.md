@@ -2,11 +2,12 @@
   <img src="brand/logo/mintseer-lockup-dark.png" width="360" alt="Mintseer">
 </p>
 
-<h3 align="center">Check a Solana token before you buy it.</h3>
+<h3 align="center">Your Solana tokens, watched from your pocket.</h3>
 
 <p align="center">
-  An Android app for the Solana Seeker. 19 safety checks in plain words, background alerts, and dApps that
-  connect through your own wallet. Mintseer never holds a key.
+  An Android app for the Solana Seeker. Scan a token's QR code with the camera for a verdict in plain words, then
+  get background alerts, home-screen widgets and a dApp browser that flags phishing sites, with every signature in
+  your own wallet through Mobile Wallet Adapter. Mintseer never holds a key.
 </p>
 
 <p align="center">
