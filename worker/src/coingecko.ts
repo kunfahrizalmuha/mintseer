@@ -49,13 +49,14 @@ const RULES: Rule[] = [
 ]
 
 const MAX_QUERY_PARAMS = 12
-// Only parameter names the app sends, plus a few close relatives. Random names would make every request a new
+// Only parameter names the app sends, plus a few close relatives (vs_currencies and precision: simple/price for Tap
+// to pay, what one USDC is worth in the shop's own currency). Random names would make every request a new
 // cache entry and cost a CoinGecko credit each.
 const PARAM_NAMES = new Set([
   'address', 'aggregate', 'asset_type', 'before_timestamp', 'category', 'community_data', 'currency', 'days',
   'developer_data', 'feed', 'holders', 'id', 'ids', 'include', 'include_empty_intervals', 'limit', 'localization',
   'market_data', 'network', 'networks', 'order', 'page', 'per_page', 'price_change_percentage', 'query', 'sort',
-  'sparkline', 'tickers', 'token', 'tokens', 'vs_currency',
+  'sparkline', 'tickers', 'token', 'tokens', 'vs_currency', 'vs_currencies', 'precision',
 ])
 const MAX_PARAM_VALUE_LENGTH = 256
 

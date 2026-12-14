@@ -33,6 +33,13 @@ const ALL: Shortcut[] = [
   { about: 'Your balances and history', icon: 'wallet-outline', id: 'wallet', label: 'Wallet' },
   { about: 'What any wallet holds and how risky it is', icon: 'scan-circle-outline', id: 'xray', label: 'X-ray' },
   { about: 'Follow traders and copy their trades', icon: 'people-outline', id: 'copy', label: 'Traders' },
+  { about: 'Pay a shop or a friend with any token, settled in USDC', icon: 'card-outline', id: 'pay', label: 'Pay' },
+  {
+    about: 'Take a payment in your currency, received as USDC',
+    icon: 'storefront-outline',
+    id: 'getpaid',
+    label: 'Get paid',
+  },
   { about: 'Send SOL', icon: 'paper-plane-outline', id: 'send', label: 'Send' },
   { about: 'Your address and QR code', icon: 'download-outline', id: 'receive', label: 'Receive' },
   { about: 'Open Solana dApps with a site check', icon: 'globe-outline', id: 'browser', label: 'Browser' },
@@ -41,7 +48,7 @@ const ALL: Shortcut[] = [
   { about: 'The how-to tour', icon: 'help-circle-outline', id: 'tour', label: 'How to' },
   { about: 'Currency, network, theme and more', icon: 'settings-outline', id: 'settings', label: 'Settings' },
 ]
-const DEFAULT = ['paste', 'qr', 'trending', 'watchlist', 'news', 'stocks', 'swap', 'xray', 'copy']
+const DEFAULT = ['paste', 'qr', 'pay', 'getpaid', 'trending', 'watchlist', 'news', 'stocks', 'swap', 'xray', 'copy']
 const MAX = 15
 
 const storage = createMMKV({ id: 'mintseer-ui' })
@@ -65,11 +72,28 @@ function save(next: string[]) {
   listeners.forEach((l) => l())
 }
 
-function Round({ dashed, icon, label, onPress }: { icon: IconName; label: string; onPress: () => void; dashed?: boolean }) {
+function Round({
+  dashed,
+  icon,
+  label,
+  onPress,
+}: {
+  icon: IconName
+  label: string
+  onPress: () => void
+  dashed?: boolean
+}) {
   const { foregroundColor, mutedColor } = useTheme()
   return (
-    <PressableScale accessibilityLabel={label} accessibilityRole="button" className="w-1/4 items-center gap-2" onPress={onPress}>
-      <View className={`h-14 w-14 items-center justify-center rounded-full ${dashed ? 'border border-dashed border-muted' : 'bg-surface'}`}>
+    <PressableScale
+      accessibilityLabel={label}
+      accessibilityRole="button"
+      className="w-1/4 items-center gap-2"
+      onPress={onPress}
+    >
+      <View
+        className={`h-14 w-14 items-center justify-center rounded-full ${dashed ? 'border border-dashed border-muted' : 'bg-surface'}`}
+      >
         <Ionicons color={dashed ? mutedColor : foregroundColor} name={icon} size={24} />
       </View>
       <Text className={`text-xs font-medium ${dashed ? 'text-muted' : 'text-foreground'}`} numberOfLines={1}>
@@ -102,6 +126,8 @@ export function ScanUiShortcuts({ onPaste }: { onPaste: () => void }) {
     new: () => explore('new'),
     news: () => explore('news'),
     paste: onPaste,
+    pay: () => router.push('/wallet/pay' as Href),
+    getpaid: () => router.push('/wallet/get-paid' as Href),
     qr: () => router.push('/camera'),
     receive: () => router.push('/wallet/receive' as Href),
     send: () => router.push('/wallet/send' as Href),
@@ -166,9 +192,13 @@ export function ScanUiShortcuts({ onPaste }: { onPaste: () => void }) {
                     {s.about}
                   </Text>
                 </View>
-                <View className={`min-h-9 flex-row items-center gap-1 rounded-full px-3 ${on ? 'bg-fail/10' : 'bg-brand/15'}`}>
+                <View
+                  className={`min-h-9 flex-row items-center gap-1 rounded-full px-3 ${on ? 'bg-fail/10' : 'bg-brand/15'}`}
+                >
                   <Ionicons color={on ? red : tintColor} name={on ? 'remove' : 'add'} size={16} />
-                  <Text className={`text-xs font-semibold ${on ? 'text-fail' : 'text-brand'}`}>{on ? 'Remove' : 'Add'}</Text>
+                  <Text className={`text-xs font-semibold ${on ? 'text-fail' : 'text-brand'}`}>
+                    {on ? 'Remove' : 'Add'}
+                  </Text>
                 </View>
               </Pressable>
             )

@@ -1,12 +1,13 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { type BarcodeScanningResult, CameraView, useCameraPermissions } from 'expo-camera'
 import * as Haptics from 'expo-haptics'
-import { useRouter } from 'expo-router'
+import { type Href, useRouter } from 'expo-router'
 import { Button } from 'heroui-native/button'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AppState, Pressable, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
+import { isPaymentLink } from '@/features/pay/data-access/solana-pay'
 import { parseScanInput } from '@/features/scan/util/parse-scan-input'
 import { askPermission } from '@/features/shell/data-access/permissions'
 import { Text } from '@/features/shell/ui/text'
@@ -53,13 +54,19 @@ export function ScanFeatureCamera() {
     ({ data }: BarcodeScanningResult) => {
       if (handled.current) return
       handled.current = true
+      // A shop's payment QR code (Solana Pay in USDC) opens Pay; any other code is read as a token, as before.
+      if (isPaymentLink(data)) {
+        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined)
+        router.replace(`/wallet/pay?url=${encodeURIComponent(data.trim())}` as Href)
+        return
+      }
       const parsed = parseScanInput(data)
       if (parsed.ok) {
         void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined)
         router.replace({ params: { mint: parsed.mint }, pathname: '/token/[mint]' })
       } else {
         void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => undefined)
-        setMessage('This QR code has no Solana token address. Try another one.')
+        setMessage('This QR code has no Solana token address or payment. Try another one.')
       }
     },
     [router],
@@ -71,10 +78,7 @@ export function ScanFeatureCamera() {
 
   if (!permission.granted) {
     return (
-      <View
-        className="flex-1 justify-center gap-4 bg-background px-6"
-        style={{ paddingTop: insets.top }}
-      >
+      <View className="flex-1 justify-center gap-4 bg-background px-6" style={{ paddingTop: insets.top }}>
         <Text accessibilityRole="header" className="text-[23px] font-semibold text-foreground">
           Camera access needed
         </Text>

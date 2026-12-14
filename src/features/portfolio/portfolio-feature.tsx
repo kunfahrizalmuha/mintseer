@@ -15,12 +15,7 @@ import { Alert, Pressable, RefreshControl, ScrollView, View } from 'react-native
 import { formatUsd } from '@/features/scan/util/format'
 import { ScanUiAddress, ScanUiDivider } from '@/features/scan/ui/scan-ui-section'
 import { NUMERIC } from '@/features/scan/ui/scan-ui-tokens'
-import {
-  updateSettings,
-  upsertProfile,
-  useProfiles,
-  useSettings,
-} from '@/features/settings/data-access/app-store'
+import { updateSettings, upsertProfile, useProfiles, useSettings } from '@/features/settings/data-access/app-store'
 import { useTheme } from '@/features/shell/data-access/use-theme'
 import { FadeInItem, PressableScale } from '@/features/shell/ui/motion'
 
@@ -29,6 +24,7 @@ import { useGetPrimarySkrDomain } from '@/features/wallet/data-access/use-get-pr
 import { useHasSeekerGenesisToken } from '@/features/wallet/data-access/use-has-seeker-genesis-token'
 import { setSeekerVerified } from '@/features/watch/data-access/watchlist-store'
 import { ActionButton as PillButton } from '@/features/shell/ui/action-button'
+import { IconButton } from '@/features/shell/ui/icon-button'
 import { Text } from '@/features/shell/ui/text'
 
 // Seeker identity for the shown wallet: its .skr name and whether it holds a Seeker Genesis Token. Only a wallet the
@@ -91,7 +87,11 @@ function ActionButton({
 const WALLET_PERKS: { icon: React.ComponentProps<typeof Ionicons>['name']; title: string; note: string }[] = [
   { icon: 'pie-chart-outline', note: 'Every token you hold, valued in your currency.', title: 'Your full balance' },
   { icon: 'medkit-outline', note: 'The 19-check report on your largest tokens at once.', title: 'Wallet health' },
-  { icon: 'swap-horizontal-outline', note: 'Buy, sell and send. You approve each one in your wallet.', title: 'Trade safely' },
+  {
+    icon: 'swap-horizontal-outline',
+    note: 'Buy, sell and send. You approve each one in your wallet.',
+    title: 'Trade safely',
+  },
   { icon: 'phone-portrait-outline', note: 'Shows your .skr name and the Seeker badge.', title: 'Made for Seeker' },
 ]
 
@@ -150,7 +150,10 @@ export function PortfolioFeature() {
             try {
               await connectOnce(wallet)
             } catch (error) {
-              const { kind, message } = describeError(error, 'The wallet did not connect. Open your wallet app and try again.')
+              const { kind, message } = describeError(
+                error,
+                'The wallet did not connect. Open your wallet app and try again.',
+              )
               // Closing the wallet is a choice, and a missing wallet app already opened the install guide.
               if (kind !== 'cancelled' && kind !== 'declined' && kind !== 'no-wallet') {
                 Alert.alert('Could not connect', message)
@@ -218,9 +221,7 @@ export function PortfolioFeature() {
           onPress={() => router.push('/wallet/profiles' as Href)}
         >
           <View className="h-11 w-11 items-center justify-center rounded-full bg-brand">
-            <Text className="text-base font-bold text-brand-foreground">
-              {profile.label.slice(0, 1).toUpperCase()}
-            </Text>
+            <Text className="text-base font-bold text-brand-foreground">{profile.label.slice(0, 1).toUpperCase()}</Text>
           </View>
           <View className="flex-1">
             <View className="flex-row items-center gap-1">
@@ -276,6 +277,33 @@ export function PortfolioFeature() {
         <ActionButton icon="scan-circle-outline" label="X-ray" onPress={openXrayChooser} />
       </View>
 
+      <View className="gap-3 rounded-3xl bg-surface p-4">
+        <View className="gap-0.5">
+          <Text className="text-base font-semibold text-foreground">Tap to pay</Text>
+          <Text className="text-sm leading-5 text-muted">
+            Pay a shop with any token, or take a payment in your currency. It settles in USDC.
+          </Text>
+        </View>
+        <View className="flex-row gap-3">
+          <IconButton
+            className="flex-1"
+            icon="card-outline"
+            label="Pay"
+            onPress={() => router.push('/wallet/pay' as Href)}
+            size="md"
+            variant="secondary"
+          />
+          <IconButton
+            className="flex-1"
+            icon="storefront-outline"
+            label="Get paid"
+            onPress={() => router.push('/wallet/get-paid' as Href)}
+            size="md"
+            variant="secondary"
+          />
+        </View>
+      </View>
+
       <View accessibilityRole="tablist" className="flex-row rounded-full bg-surface p-1">
         {(['holdings', 'history'] as const).map((t) => (
           <Pressable
@@ -285,9 +313,7 @@ export function PortfolioFeature() {
             key={t}
             onPress={() => setTab(t)}
           >
-            <Text
-              className={`text-sm font-medium ${tab === t ? 'text-accent-foreground' : 'text-foreground'}`}
-            >
+            <Text className={`text-sm font-medium ${tab === t ? 'text-accent-foreground' : 'text-foreground'}`}>
               {t === 'holdings' ? 'Holdings' : 'History'}
             </Text>
           </Pressable>
@@ -349,12 +375,8 @@ export function PortfolioFeature() {
           </View>
         ) : (
           <View className="gap-2 rounded-3xl bg-surface p-4">
-            <Text className="text-base font-semibold text-foreground">
-              No tokens in this wallet yet
-            </Text>
-            <Text className="text-sm leading-5 text-muted">
-              Tap Receive to see your address and QR code.
-            </Text>
+            <Text className="text-base font-semibold text-foreground">No tokens in this wallet yet</Text>
+            <Text className="text-sm leading-5 text-muted">Tap Receive to see your address and QR code.</Text>
           </View>
         )
       ) : history.isPending ? (

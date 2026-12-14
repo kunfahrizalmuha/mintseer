@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { useQuery } from '@tanstack/react-query'
 import * as Clipboard from 'expo-clipboard'
-import { useRouter } from 'expo-router'
+import { type Href, useRouter } from 'expo-router'
 import { Fragment, useState } from 'react'
 import { Pressable, ScrollView, View } from 'react-native'
 
@@ -10,6 +10,7 @@ import type { CgList, CgTokenAttributes } from '@/features/scan/data-access/coin
 import { fetchPools } from '@/features/discover/discover-feature'
 import { clearRecentScans, type RecentScan, useRecentScans } from '@/features/scan/data-access/recent-scans'
 import { formatAge, shortAddress } from '@/features/scan/util/format'
+import { isPaymentLink } from '@/features/pay/data-access/solana-pay'
 import { parseScanInput } from '@/features/scan/util/parse-scan-input'
 import { useTheme } from '@/features/shell/data-access/use-theme'
 import { IconButton } from '@/features/shell/ui/icon-button'
@@ -40,13 +41,33 @@ const POOL: Example[] = [
   { mint: 'HZ1JovNiVvGrGNiiYvEozEVgZ58xaU3RKwX8eACQBCt3', name: 'Pyth Network', note: 'Price data', symbol: 'PYTH' },
   { mint: '4k3Dyjzvzp8eMZWUXbBCjEvwSkkk59S5iCNLY3QrkX6R', name: 'Raydium', note: 'Exchange token', symbol: 'RAY' },
   { mint: 'orcaEKTdK7LKz57vaAYr9QeNsVEPfiu6QeMU1kektZE', name: 'Orca', note: 'Exchange token', symbol: 'ORCA' },
-  { mint: 'mSoLzYCxHdYgdzU16g5QSh3i5K3z3KZK7ytfqcJm7So', name: 'Marinade staked SOL', note: 'Staked SOL', symbol: 'mSOL' },
-  { mint: 'J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn', name: 'Jito staked SOL', note: 'Staked SOL', symbol: 'JitoSOL' },
+  {
+    mint: 'mSoLzYCxHdYgdzU16g5QSh3i5K3z3KZK7ytfqcJm7So',
+    name: 'Marinade staked SOL',
+    note: 'Staked SOL',
+    symbol: 'mSOL',
+  },
+  {
+    mint: 'J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn',
+    name: 'Jito staked SOL',
+    note: 'Staked SOL',
+    symbol: 'JitoSOL',
+  },
   { mint: '85VBFQZC9TZkfaptBWjvUw7YbZjy52A6mjtPGjstQAmQ', name: 'Wormhole', note: 'Bridge token', symbol: 'W' },
   { mint: 'rndrizKT3MK1iimdxRdWabcF7Zg7AR5T4nud4EkHBof', name: 'Render', note: 'Computing network', symbol: 'RENDER' },
 ]
-const SEEKER: Example = { mint: 'SKRbvo6Gf7GondiT3BbTfuRDPqLWei4j2Qy2NPGZhW3', name: 'Seeker', note: 'The Seeker token', symbol: 'SKR' }
-const SEEKER_COPY: Example = { mint: '2Q1vCwW9hN2bcC8a8d4qhZgMyegMgZHPm2E6ivQpeyo2', name: 'Seeker copy', note: 'Spot the copy', symbol: 'SKR?' }
+const SEEKER: Example = {
+  mint: 'SKRbvo6Gf7GondiT3BbTfuRDPqLWei4j2Qy2NPGZhW3',
+  name: 'Seeker',
+  note: 'The Seeker token',
+  symbol: 'SKR',
+}
+const SEEKER_COPY: Example = {
+  mint: '2Q1vCwW9hN2bcC8a8d4qhZgMyegMgZHPm2E6ivQpeyo2',
+  name: 'Seeker copy',
+  note: 'Spot the copy',
+  symbol: 'SKR?',
+}
 
 function shuffled<T>(list: T[]): T[] {
   const out = [...list]
@@ -94,7 +115,11 @@ export function ScanFeatureEntry() {
   const [picks, setPicks] = useState(pickExamples)
   const [trendSeed, setTrendSeed] = useState(() => Math.random())
   // Tokens trending right now join the mix; they change through the day.
-  const trending = useQuery({ queryFn: () => fetchPools('trending_pools'), queryKey: ['explore', 'trending'], staleTime: 60_000 })
+  const trending = useQuery({
+    queryFn: () => fetchPools('trending_pools'),
+    queryKey: ['explore', 'trending'],
+    staleTime: 60_000,
+  })
   const live: Example[] = (trending.data ?? [])
     .filter((row) => row.mint && !picks.some((p) => p.mint === row.mint))
     .map((row) => ({ mint: row.mint!, name: row.name, note: 'Trending now', symbol: row.symbol }))
@@ -122,6 +147,11 @@ export function ScanFeatureEntry() {
   const openReport = (mint: string) => router.push({ params: { mint }, pathname: '/token/[mint]' })
 
   const submit = (value = text) => {
+    if (isPaymentLink(value)) {
+      setError(null)
+      router.push(`/wallet/pay?url=${encodeURIComponent(value.trim())}` as Href)
+      return
+    }
     const parsed = parseScanInput(value)
     if (parsed.ok) {
       setError(null)
@@ -159,7 +189,7 @@ export function ScanFeatureEntry() {
             Check a token
           </Text>
           <Text className="text-base leading-6 text-muted">
-            19 safety checks in plain words, before you buy.
+            Scan a QR code or paste an address. 19 checks, one plain answer.
           </Text>
         </View>
         <View
@@ -260,7 +290,12 @@ export function ScanFeatureEntry() {
                 className="w-36 gap-3 rounded-3xl bg-surface p-4"
                 onPress={() => openReport(token.mint)}
               >
-                <TokenLogo mint={token.mint} size={44} symbol={token.symbol} uri={logos.data?.get(token.mint) ?? trendLogos.get(token.mint)} />
+                <TokenLogo
+                  mint={token.mint}
+                  size={44}
+                  symbol={token.symbol}
+                  uri={logos.data?.get(token.mint) ?? trendLogos.get(token.mint)}
+                />
                 <View className="gap-0.5">
                   <Text className="text-base font-semibold text-foreground" numberOfLines={1}>
                     {token.symbol}

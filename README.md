@@ -7,7 +7,8 @@
 <p align="center">
   An Android app for the Solana Seeker. Scan a token's QR code with the camera for a verdict in plain words, then
   get background alerts, home-screen widgets and a dApp browser that flags phishing sites, with every signature in
-  your own wallet through Mobile Wallet Adapter. Mintseer never holds a key.
+  your own wallet through Mobile Wallet Adapter. New in 1.4: Tap to pay, where a shop prices in its own currency
+  and you pay with any token you hold, settled in USDC. Mintseer never holds a key.
 </p>
 
 <p align="center">
@@ -74,6 +75,11 @@ Android emulator.
    wallet. On an emulator, install the
    [Solana Mobile Fake Wallet](https://github.com/solana-mobile/mobile-wallet-adapter/releases/latest/download/fakewallet-v1-release.apk)
    first. You can also add any address as watch-only and open **Wallet X-ray** on it.
+7. **Tap to pay.** Wallet tab, **Get paid**: type a price in your currency and tap **Show payment QR**. The QR
+   code is a standard Solana Pay request in USDC. On a second phone, scan it with Mintseer's camera (or tap an NFC
+   sticker holding the same link): the Pay screen lists the tokens you hold that can cover it, and one approval in
+   your wallet pays the shop exactly that much USDC. The first phone turns to **Paid**. With one phone, tap **Copy
+   link** on the QR screen, then open **Pay** and paste it. Payments are real, on Solana mainnet.
 
 Swaps and transfers run on Solana mainnet, so they need real SOL; Mintseer checks the balance first and says so
 before your wallet opens. To see signing without funds, open the Browser tab, go to
@@ -118,7 +124,7 @@ Every image below is a real screen from the app.
 ## Download and verify
 
 1. Download [`Mintseer.apk`](https://github.com/kunfahrizalmuha/mintseer/releases/latest/download/Mintseer.apk)
-   from the latest release (Android 7 or newer, about 93 MB).
+   from the latest release (Android 7 or newer, about 94 MB).
 2. Open it on your phone and allow installs from your browser when Android asks.
 3. Optional: check that the APK is signed with the Mintseer release key. The Android SDK's `apksigner` must print
    this SHA-256 certificate fingerprint:
@@ -138,6 +144,8 @@ apksigner verify --print-certs Mintseer.apk
 - **Haptics:** the phone buzzes differently for a safe and a dangerous result.
 - **App shortcuts:** long-press the icon for Scan QR code, Watchlist or New tokens.
 - **Wallet in your pocket:** connect Phantom, Solflare or the Seeker wallet with Mobile Wallet Adapter and sign there.
+- **Tap to pay at a counter:** the shop's phone shows a QR code, or the shop puts the link on an NFC sticker; the
+  customer's phone scans it or taps it, and Mintseer opens the payment.
 
 ## Features
 
@@ -153,6 +161,7 @@ apksigner verify --print-certs Mintseer.apk
 | First run | A seven-step "how to use" tour with screen recordings of the app (skip, close, "Do not show again"; reopen it from the ? button or Settings). The Try one row shows a new mix of real tokens every time, including live trending ones. With no wallet app on the phone, connecting opens a guide to install Phantom, Solflare or Backpack and create a wallet |
 | Wallet | Several wallets (connected or watch-only), total value in any currency, holdings with logos, token amounts and value read live from Solana (a swap shows up the moment it confirms), history in plain words with logos ("Bought PUNCH, 73.23 PUNCH for 0.004 SOL on Jupiter"): buys, sells and token-to-token swaps are read from the wallet's own balance changes, so they show up whatever exchange or router ran them (Jupiter, DFlow, Meteora DLMM, Raydium, Orca, PumpSwap, Pump.fun and others), and zero-value transfers and unrequested NFTs are flagged as likely spam; receive (QR), send SOL, swap, Wallet X-ray of any address |
 | Trade | Buy and sell any token through Jupiter, signed in your wallet with Mobile Wallet Adapter |
+| Tap to pay | **Get paid:** type a price in your own currency (any currency CoinGecko prices); Mintseer turns it into USDC at CoinGecko's rate, shows a Solana Pay QR code and watches Solana until the money lands, then shows Paid. A counter QR or NFC sticker without an amount lets the customer type it. **Pay:** scan the shop's QR, tap its NFC sticker or open its link, pick any token you hold (tokens with too little money in their pools are not offered) and approve once in your wallet; the shop receives exactly the USDC it asked for. Payments over 10,000 USDC and frozen USDC accounts are refused before the wallet opens |
 | Browser | Tabs with page previews, recents, bookmarks, and 23 verified Solana sites. Every address gets a site check: official sites show a green shield, lookalike phishing addresses (`jup-ag.com`, `phantom-wallet.claim.io`) get a red warning and a prompt before any wallet connect. Every page sees a "Mintseer" wallet (Wallet Standard): connecting and signing open your wallet app (Seed Vault on Seeker, Phantom, Solflare) through Mobile Wallet Adapter, so dApps such as pump.fun work without leaving the app. Wallet buttons that would open a download page open the wallet app instead |
 | Settings | Display currency (every fiat currency CoinGecko supports), network, alert thresholds, theme, app lock with biometrics, hide balances, activity log, erase data |
 | Seeker | Shows the wallet's `.skr` name. A connected wallet (approved in your wallet app) that holds a Seeker Genesis Token gets a "Seeker verified" badge and an unlimited watchlist; a watch-only address only shows that it holds the token |
@@ -181,6 +190,7 @@ CoinGecko data drives every screen. All calls go through the Mintseer proxy (see
 | Explore | `/onchain/search/pools` (token search), `/onchain/networks/solana/trending_pools`, `/new_pools`, `/coins/markets` (Solana ecosystem), `/coins/{id}`, `/rwas/markets`, `/rwas/{id}`, `/news` |
 | Wallet | `/onchain/wallets/{address}/balances` (24 hour change), `/onchain/wallets/{address}/pnl` (X-ray profit), `/onchain/networks/solana/wallets/{address}/trades` (copy traders), `/onchain/networks/solana/tokens/multi/{addresses}` (names, logos and prices for holdings and history). Amounts and history themselves are read from Solana, because the wallet index trails the chain by minutes |
 | Currency | `/exchange_rates` |
+| Tap to pay | `/simple/price?ids=usd-coin&vs_currencies={currency}` (the shop's price in its own currency, turned into USDC), `/onchain/networks/solana/tokens/multi/{addresses}` (the price of every token the customer holds, and the money in its pools, which decides whether it is liquid enough to pay with) |
 
 CoinGecko is credited wherever its data is shown, with a link to CoinGecko.
 
@@ -196,6 +206,12 @@ Tokens minted minutes ago often have no CoinGecko image yet. For those, the logo
   transfers.
 - **In-app browser:** pages see a "Mintseer" Wallet Standard wallet, and every connect and signing request goes to
   the user's wallet app through Mobile Wallet Adapter.
+- **Tap to pay (Solana Pay):** a shop's request is a standard Solana Pay link in USDC, shown as a QR code or written
+  to an NFC sticker. Mintseer opens `solana:` links from the camera, from other apps and from an NFC tap
+  (`NDEF_DISCOVERED`). The customer pays with any token: Jupiter swaps exactly enough of it (`ExactOut`) and the USDC
+  goes straight to the shop's account in the same transaction, signed with Mobile Wallet Adapter. Paying in USDC is
+  a plain `TransferChecked` that carries the request's reference keys, so any Solana Pay shop can find it. The shop's
+  phone watches its USDC account and shows Paid when the money lands.
 - **Seeker identity:** `.skr` primary domain and Seeker Genesis Token checks from the Solana Mobile packages.
 - Mintseer never stores private keys or recovery phrases. Keys stay in the wallet app or the Seeker Seed Vault.
 

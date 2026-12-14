@@ -83,7 +83,7 @@ const SLIDES: Slide[] = [
     eyebrow: 'Safety check',
     href: { params: { mint: JUP }, pathname: '/token/[mint]' },
     key: 'checks',
-    title: '19 checks before you buy',
+    title: '19 checks, one plain answer',
   },
   {
     art: () => (
@@ -119,6 +119,15 @@ const SLIDES: Slide[] = [
     href: '/browser' as Href,
     key: 'browser',
     title: 'Use dApps without leaving',
+  },
+  {
+    art: () => <IconArt badge="flash" icon="card-outline" />,
+    body: 'Pay a shop in its own currency with whatever token you hold. The shop receives USDC.',
+    cta: 'Open Pay',
+    eyebrow: 'Tap to pay',
+    href: '/wallet/pay' as Href,
+    key: 'pay',
+    title: 'Pay with any token',
   },
   {
     art: () => <IconArt badge="trending-up" icon="notifications-outline" />,
@@ -261,7 +270,11 @@ export function ScanUiIntroCarousel() {
         snapToInterval={step}
         style={{ marginHorizontal: -20 }}
       />
-      <View accessibilityElementsHidden className="flex-row items-center justify-center gap-1.5" importantForAccessibility="no-hide-descendants">
+      <View
+        accessibilityElementsHidden
+        className="flex-row items-center justify-center gap-1.5"
+        importantForAccessibility="no-hide-descendants"
+      >
         {SLIDES.map((s, index) => (
           <Dot index={index} key={s.key} scrollX={scrollX} step={step} />
         ))}

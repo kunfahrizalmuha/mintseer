@@ -160,9 +160,7 @@ export function BrowserStartPage({ onOpen }: { onOpen: (url: string) => void }) 
                 key={c.key}
                 onPress={() => setCategory(c.key)}
               >
-                <Text
-                  className={`text-sm font-medium ${selected ? 'text-accent-foreground' : 'text-foreground'}`}
-                >
+                <Text className={`text-sm font-medium ${selected ? 'text-accent-foreground' : 'text-foreground'}`}>
                   {c.label}
                 </Text>
               </PressableScale>
@@ -180,8 +178,8 @@ export function BrowserStartPage({ onOpen }: { onOpen: (url: string) => void }) 
           ))}
         </View>
         <Text className="text-xs leading-4 text-muted">
-          Verified means the address is the app&apos;s official one. It does not mean every token traded there is
-          safe: check a token before you buy it.
+          Verified means the address is the app&apos;s official one. It does not mean every token traded there is safe:
+          run a token through Mintseer&apos;s check first.
         </Text>
       </View>
 
@@ -240,9 +238,7 @@ export function BrowserSuggestions({ onOpen, query }: { query: string; onOpen: (
       ) : null}
       {history.length ? (
         <View className="gap-2">
-          <Text className="text-sm font-semibold text-muted">
-            {q ? 'From your history' : 'Recents'}
-          </Text>
+          <Text className="text-sm font-semibold text-muted">{q ? 'From your history' : 'Recents'}</Text>
           <View className="overflow-hidden rounded-3xl bg-surface">
             {history.slice(0, 5).map((entry, index) => (
               <Fragment key={entry.origin}>

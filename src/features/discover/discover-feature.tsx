@@ -51,7 +51,7 @@ const TABS: { key: Tab; label: string; icon: React.ComponentProps<typeof Ionicon
     icon: 'sparkles-outline',
     key: 'new',
     label: 'New',
-    note: 'Pools opened in the last minutes. Most new tokens fail fast, so check before you buy.',
+    note: 'Pools opened in the last minutes. Most new tokens fail fast, so run a check first.',
   },
   { icon: 'podium-outline', key: 'top', label: 'Top', note: 'Largest Solana ecosystem coins by market value.' },
   {
@@ -260,11 +260,7 @@ function ListSkeleton({ rows = 7 }: { rows?: number }) {
 }
 
 function changeClass(change: number | null) {
-  return change === null || change === 0
-    ? 'text-muted'
-    : change > 0
-      ? 'text-pass'
-      : 'text-fail'
+  return change === null || change === 0 ? 'text-muted' : change > 0 ? 'text-pass' : 'text-fail'
 }
 
 function ChangeText({ change, className = 'text-xs' }: { change: number | null; className?: string }) {
@@ -377,10 +373,7 @@ function HotCarousel({ rows }: { rows: Row[] }) {
               <View className="flex-row items-center gap-2">
                 <PulseDot />
                 <Text className="text-sm text-muted" style={NUMERIC}>
-                  <Text className="font-semibold text-foreground">
-                    {formatCount(row.buyers1h)}
-                  </Text>{' '}
-                  buyers in 1h
+                  <Text className="font-semibold text-foreground">{formatCount(row.buyers1h)}</Text> buyers in 1h
                 </Text>
               </View>
             </PressableScale>
@@ -466,7 +459,10 @@ function NewsList({ items }: { items: News[] }) {
               </Text>
             </View>
             {n.image ? (
-              <Image className="h-20 w-24 rounded-xl bg-surface-secondary" source={{ headers: IMAGE_HEADERS, uri: n.image }} />
+              <Image
+                className="h-20 w-24 rounded-xl bg-surface-secondary"
+                source={{ headers: IMAGE_HEADERS, uri: n.image }}
+              />
             ) : (
               <View className="h-20 w-24 items-center justify-center rounded-xl bg-surface-secondary">
                 <Ionicons color={mutedColor} name="newspaper-outline" size={24} />
@@ -484,9 +480,7 @@ function ErrorBox({ onRetry }: { onRetry: () => void }) {
     <View className="gap-3 rounded-3xl bg-surface p-4">
       <View className="flex-row items-center gap-2">
         <Ionicons color="#B45309" name="cloud-offline-outline" size={20} />
-        <Text className="flex-1 text-base text-foreground">
-          Could not load this list. Check your connection.
-        </Text>
+        <Text className="flex-1 text-base text-foreground">Could not load this list. Check your connection.</Text>
       </View>
       <IconButton icon="refresh" label="Try again" onPress={onRetry} />
     </View>
@@ -521,9 +515,7 @@ function SearchResults({ query }: { query: string }) {
       ) : (
         <View className="items-center gap-2 py-8">
           <Ionicons color="#737373" name="search-outline" size={28} />
-          <Text className="text-center text-base text-muted">
-            No Solana token matches &quot;{query}&quot;.
-          </Text>
+          <Text className="text-center text-base text-muted">No Solana token matches &quot;{query}&quot;.</Text>
         </View>
       )}
       <Text className="text-xs text-muted">Search results provided by CoinGecko.</Text>
@@ -616,14 +608,8 @@ export function DiscoverFeature() {
                   key={t.key}
                   onPress={() => setTab(t.key)}
                 >
-                  <Ionicons
-                    color={selected ? onAccentColor : mutedColor}
-                    name={t.icon}
-                    size={16}
-                  />
-                  <Text
-                    className={`text-sm font-medium ${selected ? 'text-accent-foreground' : 'text-foreground'}`}
-                  >
+                  <Ionicons color={selected ? onAccentColor : mutedColor} name={t.icon} size={16} />
+                  <Text className={`text-sm font-medium ${selected ? 'text-accent-foreground' : 'text-foreground'}`}>
                     {t.label}
                   </Text>
                 </PressableScale>

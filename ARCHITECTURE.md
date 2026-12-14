@@ -1,6 +1,6 @@
 # How Mintseer is built
 
-Six diagrams, from the big picture down to single flows. On GitHub each diagram has zoom and move buttons (and
+Seven diagrams, from the big picture down to single flows. On GitHub each diagram has zoom and move buttons (and
 can be opened full screen), so you can drag around the larger ones.
 
 1. [The whole system](#1-the-whole-system)
@@ -9,6 +9,7 @@ can be opened full screen), so you can drag around the larger ones.
 4. [Using a dApp in the built-in browser](#4-using-a-dapp-in-the-built-in-browser)
 5. [Staying online on blocked networks](#5-staying-online-on-blocked-networks)
 6. [Alerts in the background](#6-alerts-in-the-background)
+7. [Tap to pay with any token](#7-tap-to-pay-with-any-token)
 
 Nothing here runs on a developer's computer. The app runs on the phone, the proxy runs on Cloudflare (two hosts), and
 releases are served by GitHub.
@@ -223,3 +224,47 @@ flowchart LR
 
 Code: `src/features/watch/data-access/background-check.ts`, `refresh-watchlist.ts` and
 `src/features/copy/data-access/refresh-traders.ts`.
+
+## 7. Tap to pay with any token
+
+A shop prices in its own currency; the customer pays with whatever token they hold; the shop receives USDC. The
+request is a standard Solana Pay link, so other Solana Pay wallets can pay it in USDC too. Tested on mainnet: a
+0.05 USDC payment made by swapping SOL through the live proxy, found by the shop-side watcher.
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor Shop
+  participant ShopApp as Mintseer (shop)
+  participant CG as CoinGecko
+  actor Customer
+  participant App as Mintseer (customer)
+  participant Jup as Jupiter
+  participant WalletApp as Customer's wallet app
+  participant Sol as Solana
+
+  Shop->>ShopApp: Price in own currency
+  ShopApp->>CG: simple/price, USDC in that currency
+  ShopApp-->>Customer: QR code or NFC sticker, solana:shop?amount=USDC
+  Customer->>App: Scan or tap
+  App->>Sol: Shop's USDC account: open, missing or frozen
+  App->>CG: Prices and pool money of the tokens the customer holds
+  App-->>Customer: Tokens that can pay, thin markets left out
+  Customer->>App: Pick a token, Pay
+  alt Paying in USDC
+    App->>App: TransferChecked to the shop, with the request's reference keys
+  else Paying with another token
+    App->>Jup: ExactOut quote and swap, output to the shop's USDC account
+    Jup-->>App: Unsigned transaction
+    App->>App: Check it: only signer, known programs, the shop's account is in it
+  end
+  App->>WalletApp: Approve (one visit)
+  WalletApp-->>App: Signed
+  App->>Sol: Send
+  ShopApp->>Sol: Watch the shop's USDC account
+  Sol-->>ShopApp: USDC arrived
+  ShopApp-->>Shop: Paid
+```
+
+Code: `src/features/pay/` (`data-access/solana-pay.ts` for links, amounts, the USDC transfer and the watcher) and
+the proxy's `destinationTokenAccount` pass-through in `worker/src/jupiter.ts`.

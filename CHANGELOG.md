@@ -2,6 +2,30 @@
 
 Every Mintseer release, newest first (dates in UTC). The newest APK is always on the [latest release](https://github.com/kunfahrizalmuha/mintseer/releases/latest), and the code of each version stays under its git tag (for example `v1.3.2`).
 
+## 1.4.0 (2026-12-15)
+
+Tap to pay with any token:
+
+- **Get paid.** Type a price in your own currency (any currency CoinGecko prices). Mintseer turns it into USDC at
+  CoinGecko's rate, rounded up so the shop is never short, and shows a Solana Pay QR code. It watches the shop's USDC
+  account and shows Paid, with the payer and the transaction, when the money lands. A counter QR without an amount
+  lets the customer type it; put its link on an NFC sticker and customers pay with a tap.
+- **Pay with any token.** Scan a shop's QR code, tap its NFC sticker or open its link. Mintseer lists the tokens you
+  hold that can cover the price, leaves out tokens with too little money in their pools, and quotes each one. Jupiter
+  swaps exactly enough of the token you pick and the USDC goes straight to the shop in the same transaction, approved
+  once in your wallet. Paying in USDC needs no swap and opens the shop's USDC account if it has none.
+- **Works with every Solana Pay wallet.** Requests are standard Solana Pay links, so Phantom or Solflare can pay a
+  Mintseer shop in USDC, and Mintseer pays other Solana Pay shops (with USDC when they track payments by reference).
+- **Safe by default.** Balances, network fees and the shop's account are checked before the wallet opens. Payments
+  over 10,000 USDC and USDC accounts frozen by Circle are refused with the reason. The swap is checked to pay the
+  shop before you sign.
+- **Opens from anywhere.** `solana:` links from the camera, the paste box, other apps and NFC taps open Pay. New Pay
+  and Get paid shortcuts, a Tap to pay card on the Wallet tab and a slide on the Scan home.
+- **Plainer words.** The Scan home reads "19 checks, one plain answer".
+
+Tested on Solana mainnet: a 0.05 USDC payment made by swapping SOL through the live proxy, delivered to the shop's
+USDC account and found by the shop-side watcher.
+
 ## 1.3.10 (2026-12-13)
 
 - **Update notice fixed.** 1.3.9 kept offering to update to itself: the app read its version from its bundled config, which still said the 1.3.8 version code. It now reads the installed version from Android, and the build takes its version from one place (`app.json`).

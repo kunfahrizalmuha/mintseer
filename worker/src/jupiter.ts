@@ -57,7 +57,7 @@ export async function proxyJupiterSwap(request: Request, env: Env) {
   if (declaredTooLarge(request, MAX_SWAP_BODY_BYTES)) return errorResponse(413, 'body_too_large')
   const raw = await request.text()
   if (raw.length > MAX_SWAP_BODY_BYTES) return errorResponse(413, 'body_too_large')
-  let body: { quoteResponse?: Record<string, unknown>; userPublicKey?: unknown }
+  let body: { quoteResponse?: Record<string, unknown>; userPublicKey?: unknown; destinationTokenAccount?: unknown }
   try {
     body = JSON.parse(raw)
   } catch {
@@ -76,6 +76,12 @@ export async function proxyJupiterSwap(request: Request, env: Env) {
   ) {
     return errorResponse(400, 'invalid_swap_request')
   }
+  // Tap to pay: the swap's output goes straight to the shop's USDC account instead of the payer's own. Only a
+  // plain address is accepted; the app checks the transaction again before the wallet sees it.
+  const destination = body.destinationTokenAccount
+  if (destination !== undefined && (typeof destination !== 'string' || !SOL_ADDRESS.test(destination))) {
+    return errorResponse(400, 'invalid_swap_request')
+  }
 
   const apiKey = env.JUPITER_API_KEY
   const headers: Record<string, string> = { accept: 'application/json', 'content-type': 'application/json' }
@@ -90,6 +96,7 @@ export async function proxyJupiterSwap(request: Request, env: Env) {
         quoteResponse: quote,
         userPublicKey: user,
         wrapAndUnwrapSol: true,
+        ...(typeof destination === 'string' ? { destinationTokenAccount: destination } : {}),
       }),
       headers,
       method: 'POST',

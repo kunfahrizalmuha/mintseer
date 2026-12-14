@@ -28,15 +28,24 @@ export type JupQuote = {
   errorCode?: string
 }
 
+// ExactIn: `amountBaseUnits` is what goes in. ExactOut (Tap to pay): it is exactly what must come out, and the quote
+// says how much goes in; `otherAmountThreshold` is then the most that can go in after slippage.
 export async function getQuote(
   inputMint: string,
   outputMint: string,
   amountBaseUnits: bigint,
   slippageBps = 100,
+  swapMode: 'ExactIn' | 'ExactOut' = 'ExactIn',
 ): Promise<JupQuote> {
   const quote = await apiGet<JupQuote>(
     '/v1/jup/quote',
-    { amount: amountBaseUnits.toString(), inputMint, outputMint, slippageBps },
+    {
+      amount: amountBaseUnits.toString(),
+      inputMint,
+      outputMint,
+      slippageBps,
+      ...(swapMode === 'ExactOut' ? { swapMode } : {}),
+    },
     { allowStatuses: [400] },
   )
   if (!quote || quote.error || !quote.outAmount) {
@@ -84,13 +93,22 @@ export function assertSwapTransaction(tx: Transaction, owner: string) {
 }
 
 // Jupiter builds an unsigned transaction for the user's wallet; the proxy only forwards it, and Mintseer checks it.
-export async function buildSwapTransaction(quote: JupQuote, userPublicKey: string): Promise<Transaction> {
+// `destinationTokenAccount` (Tap to pay) sends the output to another wallet's token account, such as a shop's USDC.
+export async function buildSwapTransaction(
+  quote: JupQuote,
+  userPublicKey: string,
+  options: { destinationTokenAccount?: string } = {},
+): Promise<Transaction> {
   // Building is safe to repeat; when Jupiter is briefly busy (rate limited), wait and ask again before giving up.
   let built: { swapTransaction?: string } | undefined
   for (const wait of [0, 1200, 2500]) {
     if (wait) await sleep(wait)
     try {
-      built = await apiPost<{ swapTransaction?: string }>('/v1/jup/swap', { quoteResponse: quote, userPublicKey })
+      built = await apiPost<{ swapTransaction?: string }>('/v1/jup/swap', {
+        quoteResponse: quote,
+        userPublicKey,
+        ...(options.destinationTokenAccount ? { destinationTokenAccount: options.destinationTokenAccount } : {}),
+      })
       break
     } catch (error) {
       const busy = error instanceof ApiError && (error.status === 503 || error.status === 502 || error.status === 429)
@@ -182,7 +200,11 @@ function executionError(err: unknown): string {
 
 // Polls Solana until the transaction is confirmed, fails, or `timeoutMs` passes. A sent transaction can still fail
 // when it runs (the price moved past the limit), so "sent" alone is not success.
-export async function waitForConfirmation(signature: string, url = MAINNET_RPC, timeoutMs = 45_000): Promise<Confirmation> {
+export async function waitForConfirmation(
+  signature: string,
+  url = MAINNET_RPC,
+  timeoutMs = 45_000,
+): Promise<Confirmation> {
   const until = Date.now() + timeoutMs
   while (Date.now() < until) {
     try {
@@ -231,7 +253,9 @@ export function fromBaseUnits(units: string, decimals: number): number {
 }
 
 // A fresh blockhash for a transaction the user builds in Mintseer (sending SOL), with the same RPC fallback.
-export async function getLatestBlockhash(url = MAINNET_RPC): Promise<{ blockhash: Blockhash; lastValidBlockHeight: bigint }> {
+export async function getLatestBlockhash(
+  url = MAINNET_RPC,
+): Promise<{ blockhash: Blockhash; lastValidBlockHeight: bigint }> {
   const result = await rpc<{ value: { blockhash: string; lastValidBlockHeight: number } }>(
     'getLatestBlockhash',
     [{ commitment: 'confirmed' }],
