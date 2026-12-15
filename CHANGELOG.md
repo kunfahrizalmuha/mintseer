@@ -2,6 +2,22 @@
 
 Every Mintseer release, newest first (dates in UTC). The newest APK is always on the [latest release](https://github.com/kunfahrizalmuha/mintseer/releases/latest), and the code of each version stays under its git tag (for example `v1.3.2`).
 
+## 1.5.1 (2026-12-15)
+
+Add money without any sign-up or partner key:
+
+- **Indonesia: pay in rupiah.** Card checkouts do not serve Indonesia (MoonPay lists it as restricted, Ramp as
+  unsupported), and Binance, Coinbase and OKX are blocked there. So **Buy with money** opens with an **Indonesia**
+  choice: Pintu (bank transfer, QRIS, GoPay, OVO or DANA), Indodax and Tokocrypto, all supervised by OJK. Buy SOL or
+  USDC there and send it on the Solana network.
+- **Other countries:** MoonPay's public card page, Coinbase and Binance.
+- **One tap.** Each button copies the wallet address, then opens the site in the phone's browser (or the exchange's
+  own app when it is installed), and the screen says where to paste it. These are public pages: no key, no referral
+  code, and Mintseer earns nothing from them.
+- The choice starts from the display currency (rupiah) or the phone's time zone, and can be switched.
+- When the server holds a MoonPay or Ramp key, **Other countries** still shows the signed checkout with the address
+  filled in, as in 1.5.0.
+
 ## 1.5.0 (2026-12-15)
 
 Your own wallet, inside Mintseer:
