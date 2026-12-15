@@ -8,7 +8,7 @@
   An Android app for the Solana Seeker. Scan a token's QR code with the camera for a verdict in plain words, then
   get background alerts, home-screen widgets and a dApp browser that flags phishing sites. Sign with your own wallet
   app through Mobile Wallet Adapter, or create wallets right in Mintseer, as many as you like, with the key kept on
-  the phone. New in 1.5: create and import wallets, and Add money with no sign-up. Since 1.4: Tap to pay, where a shop prices in its
+  the phone. New in 1.5: create and import wallets, and Add money (card, Google Pay or an exchange) with no sign-up. Since 1.4: Tap to pay, where a shop prices in its
   own currency and you pay with any token you hold, settled in USDC.
 </p>
 
@@ -80,10 +80,10 @@ Android emulator.
    first. You can also add any address as watch-only and open **Wallet X-ray** on it. To try sending without real
    money, switch the network to Devnet (top right of the Wallet tab), tap **Receive**, then **Get 1 devnet SOL for testing**: Solana's faucet now works only on its website, so
    Mintseer copies your address and opens faucet.solana.com.
-7. **Add money.** Wallet tab, **Add money**, **Buy with money**. In Indonesia: Pintu, Indodax or Tokocrypto, paid in
-   rupiah (bank transfer, QRIS or e-wallet). Elsewhere: MoonPay's card page, Coinbase or Binance. Each button copies
-   your address and opens the site; buy SOL or USDC and send it on the Solana network. Also your QR code for another
-   wallet (see [Card and bank deposits](#card-and-bank-deposits)).
+7. **Add money.** Wallet tab, **Add money**. **Buy with card or Google Pay**: pick SOL or USDC and an amount, and
+   MoonPay's checkout opens in a Custom Tab with your address copied for pasting. **Receive crypto**: your QR code
+   and address. **Buy at an exchange**: Pintu, Indodax or Tokocrypto in rupiah (bank transfer, QRIS or e-wallet), or
+   Coinbase and Binance elsewhere (see [Card and bank deposits](#card-and-bank-deposits)).
 8. **Tap to pay.** Wallet tab, **Get paid**: type a price in your currency and tap **Show payment QR**. The QR
    code is a standard Solana Pay request in USDC. On a second phone, scan it with Mintseer's camera (or tap an NFC
    sticker holding the same link): the Pay screen lists the tokens you hold that can cover it, and one approval in
@@ -232,7 +232,7 @@ Tokens minted minutes ago often have no CoinGecko image yet. For those, the logo
 - **Add money:** `GET /v1/onramp/providers` says which card partners the proxy has keys for, and
   `GET /v1/onramp/url` returns that partner's checkout link with the wallet address filled in (a MoonPay link is
   signed with HMAC-SHA256 on the server). It opens in the phone's browser. With no partner key, the app links to
-  public pages instead (exchanges and MoonPay's own buy page) after copying the address.
+  public pages instead (MoonPay's own checkout at `buy.moonpay.com` and the exchanges) after copying the address.
 
 ## Architecture
 
@@ -306,7 +306,7 @@ key on the phone and signs only after your phone's lock. There is no account to 
 | Sending SOL | Mintseer checks the balance, the fee and Solana's minimum balance first. When the network check answers, token mints and token accounts are refused as recipients, and a never-used address must receive at least the rent minimum. The full address is shown for confirmation. |
 | In-app browser | Every address gets a site check. Lookalike, non-Latin (`xn--`) and unencrypted sites get a warning before connecting and again before signing. A site is connected only after you approve it, and a site's own Disconnect forgets it. Pages cannot open other apps without asking you. |
 | Wallet bridge | Each browser tab gets its own secret, so a frame inside a page cannot pose as the page. The page never sees a key. A wallet app shows every request; for a wallet made in Mintseer, Mintseer simulates the transaction first and shows what it does to your SOL and tokens, warns when a token account would be handed to someone else, and refuses messages that are really transactions. |
-| Add money | Payments happen on the exchange's or partner's own site in the phone's browser; Mintseer only copies the wallet address and never sees card or bank details. The public links carry no key or referral code. Partner keys and the link-signing secret, when set, stay on the server. |
+| Add money | Payments happen on MoonPay's or the exchange's own site, in a Chrome Custom Tab or the phone's browser; Mintseer only copies the wallet address and never sees card or bank details. The public links carry no key or referral code. Partner keys and the link-signing secret, when set, stay on the server. |
 | Proxy | The CoinGecko key is a server secret, never in the APK. Only allowlisted read-only paths and parameter names are forwarded, Jupiter requests are validated, Solana RPC has a method allowlist, request bodies are capped, and there is a per-client rate limit (per /64 for IPv6). No CORS, so web pages cannot use it. |
 | Updates | The update card only opens this repository's GitHub release pages (a fixed set of link shapes, no `..`), whatever the server says. |
 | Privacy | No analytics, ads or crash reporters. Watchlist, history and settings stay on the phone, and Android cloud backup is off. |
@@ -348,13 +348,18 @@ Buying crypto with a card or a bank transfer is a regulated service, so no provi
 endpoint that fills in the wallet address: every one of them (MoonPay, Ramp, Coinbase, Onramper, Transak and the
 rest that Phantom shows) needs a partner account, and checks the buyer's identity itself.
 
-What works with no account at all (the default since 1.5.1): **Buy with money** links to public pages and copies the
-wallet address first, so the buyer pastes it where the site asks where to send.
+What works with no account at all (the default since 1.5.1), copying the wallet address first so the buyer pastes it
+where the site asks where to send:
 
-| Where | Links | Why |
+| Way | Link | Notes |
 |---|---|---|
-| Indonesia | [Pintu](https://pintu.co.id/), [Indodax](https://indodax.com/), [Tokocrypto](https://www.tokocrypto.com/) | Rupiah by bank transfer, QRIS or e-wallet, all supervised by OJK. MoonPay lists Indonesia as restricted ([country coverage](https://dev.moonpay.com/docs/country-coverage)), Ramp does not serve it ([supported countries](https://support.ramp.network/en/articles/433-what-countries-do-you-support)), and Binance, Coinbase and OKX are blocked there. |
-| Other countries | [MoonPay buy page](https://www.moonpay.com/buy/sol), [Coinbase](https://www.coinbase.com/), [Binance](https://www.binance.com/) | Card on MoonPay's own page; or buy at an exchange and withdraw on the Solana network. |
+| Card or Google Pay | `https://buy.moonpay.com/?currencyCode=sol&baseCurrencyCode=idr&baseCurrencyAmount=300000` (or `usdc_sol`) | MoonPay's own checkout: the buyer signs in to MoonPay, and it shows the minimum and fee (its price API answers "Not authorized" without a key). An address in the link is only trusted when a partner signs it ([on-ramp parameters](https://dev.moonpay.com/docs/ramps-sdk-buy-params)). Indonesia is not on MoonPay's [unsupported list](https://support.moonpay.com/customers/docs/moonpays-unsupported-countries). Opened in a Chrome Custom Tab, because Google Pay is off inside a WebView unless the app enables it ([Google Pay in WebView](https://developers.google.com/pay/api/android/guides/recipes/using-android-webview)). |
+| Exchange, Indonesia | [Pintu](https://pintu.co.id/), [Indodax](https://indodax.com/), [Tokocrypto](https://www.tokocrypto.com/) | Rupiah by bank transfer, QRIS or e-wallet, all supervised by OJK. Binance, Coinbase and OKX are blocked in Indonesia, and Ramp does not serve it ([supported countries](https://support.ramp.network/en/articles/433-what-countries-do-you-support)). |
+| Exchange, other countries | [Coinbase](https://www.coinbase.com/), [Binance](https://www.binance.com/) | Buy, then withdraw on the Solana network. |
+
+Wallets like Phantom show a price and a minimum before opening MoonPay, Topper, Mercuryo, Banxa or Swapped, and the
+address arrives filled in. That needs the wallet's own partner keys: the quote APIs and the signed checkout links
+(MoonPay's `signature`, Topper's partner token) are tied to the partner's account.
 
 With a partner account, the checkout can fill in the address itself. Mintseer supports two, switched on from the
 proxy:
@@ -365,8 +370,8 @@ proxy:
 | Ramp | `RAMP_HOST_API_KEY` | Ramp dashboard ([configuration](https://docs.ramp.network/configuration)). |
 
 Set them with `npx wrangler secret put MOONPAY_SECRET_KEY` (and the others) on Cloudflare, and as encrypted
-variables on the Pages project. With a partner set, **Other countries** shows **Continue with MoonPay / Ramp**
-above the public links. Coinbase Onramp would need a CDP secret key and a session
+variables on the Pages project. With MoonPay set, **Continue to MoonPay** opens a signed checkout with the address
+filled in; with Ramp set, **Continue with Ramp** appears for buyers outside Indonesia. Coinbase Onramp would need a CDP secret key and a session
 token from its server API for every purchase
 ([session token](https://docs.cdp.coinbase.com/onramp/coinbase-hosted-onramp/generating-onramp-url)); it is not
 wired in.

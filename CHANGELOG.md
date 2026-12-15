@@ -2,12 +2,27 @@
 
 Every Mintseer release, newest first (dates in UTC). The newest APK is always on the [latest release](https://github.com/kunfahrizalmuha/mintseer/releases/latest), and the code of each version stays under its git tag (for example `v1.3.2`).
 
+## 1.5.2 (2026-12-15)
+
+Add money, laid out like a wallet's deposit screen, still with no sign-up or partner key:
+
+- **Buy with card or Google Pay.** Pick SOL or USDC, type an amount (optional) and tap **Continue to MoonPay**.
+  MoonPay's checkout opens in a Chrome Custom Tab inside Mintseer, with the coin, currency and amount from the link,
+  and the wallet address is copied so it only needs pasting. Without a partner key MoonPay asks the buyer to sign
+  in, and it shows the minimum and the fee itself (its price API needs a key). Custom Tabs, unlike the app's dApp
+  browser, support Google Pay. With a MoonPay key on the server the link is signed and the address is filled in.
+- **Receive crypto:** the QR code and **Copy my address**.
+- **Buy at an exchange:** Indonesia (Pintu, Indodax, Tokocrypto) or other countries (Coinbase, Binance).
+- **Correction to 1.5.1:** MoonPay does serve buyers in Indonesia (it is not on MoonPay's list of unsupported
+  countries). 1.5.1 said it did not, from a partner-onboarding page; that line is gone. Ramp still lists Indonesia
+  as unsupported.
+
 ## 1.5.1 (2026-12-15)
 
 Add money without any sign-up or partner key:
 
-- **Indonesia: pay in rupiah.** Card checkouts do not serve Indonesia (MoonPay lists it as restricted, Ramp as
-  unsupported), and Binance, Coinbase and OKX are blocked there. So **Buy with money** opens with an **Indonesia**
+- **Indonesia: pay in rupiah.** Binance, Coinbase and OKX are blocked in Indonesia, so **Buy with money** opens
+  with an **Indonesia**
   choice: Pintu (bank transfer, QRIS, GoPay, OVO or DANA), Indodax and Tokocrypto, all supervised by OJK. Buy SOL or
   USDC there and send it on the Solana network.
 - **Other countries:** MoonPay's public card page, Coinbase and Binance.

@@ -12,7 +12,7 @@
       ],
       "package": "com.mintseer.app",
       "predictiveBackGestureEnabled": false,
-      "versionCode": 18,
+      "versionCode": 19,
       "permissions": [
         "android.permission.NFC"
       ],
@@ -233,6 +233,6 @@
       "favicon": "./assets/images/favicon.png",
       "output": "static"
     },
-    "version": "1.5.1"
+    "version": "1.5.2"
   }
 }

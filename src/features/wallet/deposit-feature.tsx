@@ -3,27 +3,31 @@ import { useQuery } from '@tanstack/react-query'
 import * as Clipboard from 'expo-clipboard'
 import * as Haptics from 'expo-haptics'
 import { type Href, useRouter } from 'expo-router'
+import * as WebBrowser from 'expo-web-browser'
 import { useState } from 'react'
 import { ActivityIndicator, Linking, Pressable, ScrollView, View } from 'react-native'
 
 import { apiGet } from '@/features/api/api-client'
 import { useAppCluster } from '@/features/cluster/data-access/cluster-provider'
+import { parseFiatInput } from '@/features/pay/data-access/solana-pay'
 import { shortAddress } from '@/features/scan/util/format'
-import { MONO } from '@/features/scan/ui/scan-ui-tokens'
+import { MONO, NUMERIC } from '@/features/scan/ui/scan-ui-tokens'
 import { logEvent, useProfiles, useSettings } from '@/features/settings/data-access/app-store'
 import { describeError } from '@/features/shell/data-access/friendly-error'
 import { useTheme } from '@/features/shell/data-access/use-theme'
 import { IconButton } from '@/features/shell/ui/icon-button'
-import { Text } from '@/features/shell/ui/text'
+import { Text, TextInput } from '@/features/shell/ui/text'
 
-// Add money to the wallet on screen. Everything here works without a partner contract or key:
-// 1. Buy with money. Indonesia: a licensed rupiah exchange (Pintu, Indodax, Tokocrypto) that takes bank transfer,
-//    QRIS or e-wallets; buy there and send on the Solana network. Card partners do not serve Indonesia (MoonPay
-//    lists it as restricted, Ramp as unsupported) and the global exchanges are blocked there. Other countries:
-//    MoonPay's public page for cards, or Coinbase and Binance. Each button copies the address, then opens the site
-//    in the phone's browser, so the exchange's own app opens when it is installed.
-//    When the Mintseer server holds a partner key, other countries get a signed checkout with the address filled in.
-// 2. From another wallet: the QR code on the Receive screen, or the copied address.
+// Add money to the wallet on screen, in three ways. None needs a partner contract or key.
+// 1. Card or Google Pay through MoonPay. Without a key, buy.moonpay.com opens MoonPay's own checkout with the coin,
+//    the currency and the amount from the link; the buyer signs in to MoonPay and pastes the address, which Mintseer
+//    copies first (MoonPay only trusts an address in the link when a partner signs it). With a MoonPay key on the
+//    server, the link is signed and the address arrives filled in. Prices and minimums need a key, so MoonPay shows
+//    them itself. The page opens in a Chrome Custom Tab: Google Pay is switched off inside a WebView.
+// 2. Receive: the QR code or the copied address, from another wallet or an exchange.
+// 3. An exchange. Indonesia: Pintu, Indodax, Tokocrypto (rupiah by bank transfer, QRIS or e-wallet). Binance,
+//    Coinbase and OKX are blocked there. Other countries: Coinbase and Binance. Opened in the phone's browser so the
+//    exchange's own app takes over when it is installed.
 
 const PARTNERS: Record<string, { name: string; note: string }> = {
   moonpay: { name: 'MoonPay', note: 'Card, Apple Pay, Google Pay or bank transfer' },
@@ -58,20 +62,14 @@ const PLACES: Record<Region, Place[]> = {
   ],
   other: [
     {
-      name: 'MoonPay',
-      note: 'Card, Apple Pay or Google Pay',
-      paste: 'On MoonPay: paste it where it asks for your SOL wallet address.',
-      url: 'https://www.moonpay.com/buy/sol',
-    },
-    {
       name: 'Coinbase',
-      note: 'Bank or card, then send on Solana',
+      note: 'Bank or card',
       paste: 'In Coinbase: buy SOL, tap Send, pick the Solana network and paste.',
       url: 'https://www.coinbase.com/',
     },
     {
       name: 'Binance',
-      note: 'Bank, card or P2P, then send on Solana',
+      note: 'Bank, card or P2P',
       paste: 'In Binance: buy SOL, tap Withdraw, pick the Solana network and paste.',
       url: 'https://www.binance.com/',
     },
@@ -90,6 +88,32 @@ function guessRegion(currency: string): Region {
   }
 }
 
+// "300000", "300.000" and "300,000" all mean three hundred thousand; "12.50" keeps its cents.
+function parseAmount(text: string): number | null {
+  const clean = text.replace(/\s/g, '')
+  if (/^\d{1,3}([.,]\d{3})+$/.test(clean)) return Number(clean.replace(/[.,]/g, '')) || null
+  return parseFiatInput(clean)
+}
+
+function moonPayLink(asset: 'sol' | 'usdc', currency: string, amount: number | null): string {
+  const params: [string, string][] = [
+    ['currencyCode', asset === 'sol' ? 'sol' : 'usdc_sol'],
+    ['baseCurrencyCode', currency],
+  ]
+  if (amount) params.push(['baseCurrencyAmount', String(amount)])
+  return `https://buy.moonpay.com/?${params.map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&')}`
+}
+
+// A Custom Tab stays inside Mintseer, shares the Chrome sign-in and supports Google Pay; the phone's browser is the
+// fallback when no browser offers Custom Tabs.
+async function openInTab(url: string) {
+  try {
+    await WebBrowser.openBrowserAsync(url, { enableBarCollapsing: true, showTitle: true })
+  } catch {
+    await Linking.openURL(url)
+  }
+}
+
 function NoteLine({ text, tone }: { text: string; tone: 'ok' | 'error' }) {
   return (
     <Text
@@ -98,17 +122,6 @@ function NoteLine({ text, tone }: { text: string; tone: 'ok' | 'error' }) {
     >
       {text}
     </Text>
-  )
-}
-
-function Step({ n, text }: { n: number; text: string }) {
-  return (
-    <View className="flex-row gap-3">
-      <View className="h-7 w-7 items-center justify-center rounded-full bg-brand/15">
-        <Text className="text-sm font-semibold text-brand">{n}</Text>
-      </View>
-      <Text className="flex-1 text-base leading-6 text-foreground">{text}</Text>
-    </View>
   )
 }
 
@@ -207,15 +220,16 @@ export function DepositFeature() {
   const { active, items } = useProfiles()
   const { cluster } = useAppCluster()
   const settings = useSettings()
-  const { mutedColor } = useTheme()
+  const { mutedColor, tintColor } = useTheme()
   const profile = items.find((p) => p.address === active) ?? items[0]
   const [region, setRegion] = useState<Region>(() => guessRegion(settings.currency))
   const [asset, setAsset] = useState<'sol' | 'usdc'>('sol')
+  const [amountText, setAmountText] = useState('')
   const [opening, setOpening] = useState<string | null>(null)
-  const [note, setNote] = useState<{ text: string; tone: 'ok' | 'error'; where: 'buy' | 'copy' } | null>(null)
+  const [note, setNote] = useState<{ text: string; tone: 'ok' | 'error'; where: 'card' | 'copy' | 'buy' } | null>(null)
 
-  // Card partners the server holds a key for. They fill the address in for the user; without them the public pages
-  // below still work. An older server without the route counts as none.
+  // Card partners the server holds a key for. With a key the checkout gets the address filled in; without one the
+  // public checkout still works. An older server without the route counts as none.
   const partners = useQuery({
     queryFn: async () =>
       (await apiGet<{ providers: string[] }>('/v1/onramp/providers', {}, { allowNotFound: true }))?.providers ?? [],
@@ -238,13 +252,65 @@ export function DepositFeature() {
     )
   }
 
+  const currency = settings.currency
+  const amount = parseAmount(amountText)
+  const amountInvalid = amountText.trim() !== '' && amount === null
+  const keyed = partners.data ?? []
+  const moonPaySigned = keyed.includes('moonpay')
+  // Ramp does not serve Indonesia, so its signed checkout only shows for other countries.
+  const rampSigned = keyed.includes('ramp') && region === 'other'
+
   const copyAddress = async () => {
     await Clipboard.setStringAsync(profile.address)
     void Haptics.selectionAsync().catch(() => undefined)
-    setNote({ text: 'Address copied. Paste it in the other wallet.', tone: 'ok', where: 'copy' })
+    setNote({ text: 'Address copied. Paste it in the other wallet or the exchange.', tone: 'ok', where: 'copy' })
   }
 
-  // Copy first, so the address is ready to paste when the exchange or payment page asks where to send.
+  const signedLink = async (provider: string) => {
+    const query: Record<string, string> = { address: profile.address, asset, fiat: currency, provider }
+    if (amount) query.amount = String(amount)
+    const result = await apiGet<{ url: string }>('/v1/onramp/url', query)
+    if (!result?.url) throw new Error('no url')
+    return result.url
+  }
+
+  const buyWithCard = async (provider: 'moonpay' | 'ramp') => {
+    setOpening(provider)
+    setNote(null)
+    try {
+      const signed = provider === 'ramp' || moonPaySigned
+      let url: string
+      if (signed) {
+        url = await signedLink(provider)
+        setNote({ text: `Your address is filled in on ${PARTNERS[provider].name}.`, tone: 'ok', where: 'card' })
+      } else {
+        await Clipboard.setStringAsync(profile.address)
+        void Haptics.selectionAsync().catch(() => undefined)
+        url = moonPayLink(asset, currency, amount)
+        setNote({
+          text: 'Address copied. When MoonPay asks for your wallet address, paste it.',
+          tone: 'ok',
+          where: 'card',
+        })
+      }
+      logEvent(
+        'wallet',
+        `Opened ${PARTNERS[provider].name} to buy ${asset.toUpperCase()}`,
+        shortAddress(profile.address),
+      )
+      await openInTab(url)
+    } catch (error) {
+      setNote({
+        text: describeError(error, 'The payment page did not open. Check your internet and try again.').message,
+        tone: 'error',
+        where: 'card',
+      })
+    } finally {
+      setOpening(null)
+    }
+  }
+
+  // Copy first, so the address is ready to paste when the exchange asks where to send.
   const openPlace = async (place: Place) => {
     try {
       await Clipboard.setStringAsync(profile.address)
@@ -261,41 +327,12 @@ export function DepositFeature() {
     }
   }
 
-  const openPartner = async (provider: string) => {
-    setOpening(provider)
-    setNote(null)
-    try {
-      const result = await apiGet<{ url: string }>('/v1/onramp/url', {
-        address: profile.address,
-        asset,
-        fiat: settings.currency,
-        provider,
-      })
-      if (!result?.url) throw new Error('no url')
-      logEvent(
-        'wallet',
-        `Opened ${PARTNERS[provider]?.name ?? provider} to buy ${asset.toUpperCase()}`,
-        shortAddress(profile.address),
-      )
-      await Linking.openURL(result.url)
-    } catch (error) {
-      setNote({
-        text: describeError(error, 'The payment page did not open. Try again, or use a site below.').message,
-        tone: 'error',
-        where: 'buy',
-      })
-    } finally {
-      setOpening(null)
-    }
-  }
-
-  // Signed checkouts serve the same countries as the partner's public page, so never Indonesia.
-  const signed = region === 'other' ? (partners.data ?? []).filter((p) => p in PARTNERS) : []
-  const signedNames = new Set(signed.map((p) => PARTNERS[p].name))
-  const places = PLACES[region].filter((p) => !signedNames.has(p.name))
-
   return (
-    <ScrollView className="flex-1 bg-background" contentContainerClassName="gap-5 px-4 pt-4 pb-12">
+    <ScrollView
+      className="flex-1 bg-background"
+      contentContainerClassName="gap-5 px-4 pt-4 pb-12"
+      keyboardShouldPersistTaps="handled"
+    >
       <View className="gap-1">
         <Text className="text-base leading-6 text-muted">Money goes to</Text>
         <Text className="text-base font-semibold text-foreground">
@@ -328,76 +365,67 @@ export function DepositFeature() {
         </Text>
       ) : null}
 
-      <Card icon="cash-outline" title="Buy with money">
-        <Segment
-          onChange={(r) => {
-            setRegion(r)
-            setNote(null)
-          }}
-          options={[
-            { id: 'id', label: 'Indonesia' },
-            { id: 'other', label: 'Other countries' },
-          ]}
-          value={region}
-        />
+      <Card icon="card-outline" title="Buy with card or Google Pay">
         <Text className="text-sm leading-5 text-muted">
-          {region === 'id'
-            ? 'Pay in rupiah at a licensed exchange, buy SOL or USDC, then send it here. Card checkouts like MoonPay and Ramp do not serve Indonesia.'
-            : 'Pay by card on MoonPay, or buy at an exchange and send it here.'}
+          MoonPay takes the payment and sends the coins to this wallet.
         </Text>
-
-        {signed.length ? (
-          <>
-            <Segment
-              onChange={setAsset}
-              options={[
-                { id: 'sol', label: 'Buy SOL' },
-                { id: 'usdc', label: 'Buy USDC (dollar)' },
-              ]}
-              value={asset}
-            />
-            {signed.map((p) => (
-              <PlaceRow
-                busy={opening === p}
-                disabled={opening !== null}
-                hint="Opens the payment page with your address already filled in"
-                key={p}
-                label={`Continue with ${PARTNERS[p].name}`}
-                note={`${PARTNERS[p].note}. Your address is filled in.`}
-                onPress={() => void openPartner(p)}
-              />
-            ))}
-          </>
-        ) : null}
-
-        {places.map((place) => (
-          <PlaceRow
-            hint={`Copies your address, then opens ${place.name}`}
-            key={place.name}
-            label={place.name}
-            note={place.note}
-            onPress={() => void openPlace(place)}
+        <Segment
+          onChange={setAsset}
+          options={[
+            { id: 'sol', label: 'Buy SOL' },
+            { id: 'usdc', label: 'Buy USDC (dollar)' },
+          ]}
+          value={asset}
+        />
+        <View className="gap-2">
+          <Text className="text-sm font-medium text-foreground">Amount in {currency.toUpperCase()} (optional)</Text>
+          <TextInput
+            accessibilityLabel={`Amount in ${currency.toUpperCase()}`}
+            className="min-h-14 rounded-2xl bg-background px-4 text-[25px] font-semibold text-foreground"
+            inputMode="decimal"
+            keyboardType="decimal-pad"
+            onChangeText={setAmountText}
+            placeholder={currency === 'idr' ? '300000' : '50'}
+            placeholderTextColor={mutedColor}
+            selectionColor={tintColor}
+            style={NUMERIC}
+            value={amountText}
           />
-        ))}
-        {note?.where === 'buy' ? <NoteLine text={note.text} tone={note.tone} /> : null}
-
-        <View className="gap-3">
-          <Step n={1} text="Tap a name. Mintseer copies your address and opens the site, or its app if you have it." />
-          <Step n={2} text="Sign up, pay, and buy SOL or USDC." />
-          <Step
-            n={3}
-            text="Paste your address where it asks where to send, on the Solana network. Any other network loses the money."
-          />
+          {amountInvalid ? (
+            <Text className="text-sm text-fail">
+              Type a number, like {currency === 'idr' ? '300000' : '50'}, or leave it empty.
+            </Text>
+          ) : null}
         </View>
+        <IconButton
+          icon="open-outline"
+          isDisabled={amountInvalid || opening !== null}
+          label={opening === 'moonpay' ? 'Opening MoonPay...' : 'Continue to MoonPay'}
+          onPress={() => void buyWithCard('moonpay')}
+        />
+        {rampSigned ? (
+          <PlaceRow
+            busy={opening === 'ramp'}
+            disabled={opening !== null}
+            hint="Opens Ramp with your address already filled in"
+            label="Continue with Ramp"
+            note={PARTNERS.ramp.note}
+            onPress={() => void buyWithCard('ramp')}
+          />
+        ) : null}
+        {note?.where === 'card' ? <NoteLine text={note.text} tone={note.tone} /> : null}
         <Text className="text-sm leading-5 text-muted">
-          These are separate companies. They check your ID the first time and show their fees before you pay. Mintseer
-          never sees your card or bank details{signed.length ? '.' : ' and earns nothing from them.'}
+          {moonPaySigned
+            ? 'Your address is filled in for you. '
+            : 'MoonPay asks you to sign in. When it asks for a wallet address, paste yours: Mintseer copies it for you. '}
+          MoonPay checks your ID the first time and shows the minimum and the fee before you pay. Mintseer never sees
+          your card details.
         </Text>
       </Card>
 
-      <Card icon="qr-code-outline" title="From another wallet">
+      <Card icon="qr-code-outline" title="Receive crypto">
         <Text className="text-sm leading-5 text-muted">
-          Show your QR code to the other wallet, or copy your address. Only send Solana tokens.
+          Send SOL or USDC here from another wallet or an exchange. Use the Solana network only.
         </Text>
         <IconButton
           icon="qr-code-outline"
@@ -412,6 +440,39 @@ export function DepositFeature() {
           variant="secondary"
         />
         {note?.where === 'copy' ? <NoteLine text={note.text} tone={note.tone} /> : null}
+      </Card>
+
+      <Card icon="business-outline" title="Buy at an exchange">
+        <Segment
+          onChange={(r) => {
+            setRegion(r)
+            setNote(null)
+          }}
+          options={[
+            { id: 'id', label: 'Indonesia' },
+            { id: 'other', label: 'Other countries' },
+          ]}
+          value={region}
+        />
+        <Text className="text-sm leading-5 text-muted">
+          {region === 'id'
+            ? 'Pay in rupiah by bank transfer, QRIS or e-wallet, buy SOL or USDC, then send it to your address on the Solana network.'
+            : 'Buy SOL or USDC at an exchange, then send it to your address on the Solana network.'}
+        </Text>
+        {PLACES[region].map((place) => (
+          <PlaceRow
+            hint={`Copies your address, then opens ${place.name}`}
+            key={place.name}
+            label={place.name}
+            note={place.note}
+            onPress={() => void openPlace(place)}
+          />
+        ))}
+        {note?.where === 'buy' ? <NoteLine text={note.text} tone={note.tone} /> : null}
+        <Text className="text-sm leading-5 text-muted">
+          Tap a name: Mintseer copies your address and opens the site, or its app if you have it. These are separate
+          companies; they check your ID the first time and show their fees. Mintseer earns nothing from them.
+        </Text>
       </Card>
 
       <Text className="text-center text-xs leading-5" style={{ color: mutedColor }}>
