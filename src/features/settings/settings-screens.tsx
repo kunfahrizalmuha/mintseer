@@ -174,7 +174,7 @@ export function SettingsHome() {
           }
         />
         <Row
-          detail={`Price ${settings.alertPricePct}% · pool money ${settings.alertLiquidityPct}%`}
+          detail={`Price ${settings.alertPricePct}%, pool money ${settings.alertLiquidityPct}%`}
           href={'/settings/alerts' as Href}
           icon="notifications-outline"
           label="Alerts"
@@ -484,7 +484,7 @@ export function ConnectedAppsScreen() {
           {apps.map((a, index) => {
             const profile = items.find((p) => p.address === a.wallet)
             const walletLine = a.wallet
-              ? `${profile?.label ?? 'Wallet'} · ${shortAddress(a.wallet)}${a.wallet === active ? ' · in use now' : ''}`
+              ? `${profile?.label ?? 'Wallet'}, ${shortAddress(a.wallet)}${a.wallet === active ? ', in use now' : ''}`
               : 'Wallet not recorded. Reconnect on the site to see it here.'
             return (
               <Fragment key={a.origin}>
@@ -509,7 +509,7 @@ export function ConnectedAppsScreen() {
                         {a.name}
                       </Text>
                       <Text className="text-xs text-muted" numberOfLines={1}>
-                        {host(a.origin)} · last used {formatAge(new Date(a.lastSeen).toISOString())} ago
+                        {host(a.origin)}, last used {formatAge(new Date(a.lastSeen).toISOString())} ago
                       </Text>
                     </View>
                     <Ionicons color={mutedColor} name="open-outline" size={18} />

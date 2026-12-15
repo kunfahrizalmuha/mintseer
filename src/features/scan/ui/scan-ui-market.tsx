@@ -68,7 +68,7 @@ export function ScanUiMarket({ facts }: { facts: TokenFacts }) {
           <ScanUiStatRow
             icon="repeat-outline"
             label="Buys and sells, 24 hours"
-            value={`${formatCount(tx.buys)} buys · ${formatCount(tx.sells)} sells`}
+            value={`${formatCount(tx.buys)} buys, ${formatCount(tx.sells)} sells`}
           />
         </>
       ) : null}

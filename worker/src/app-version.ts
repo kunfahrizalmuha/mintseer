@@ -5,14 +5,14 @@ import { dataResponse } from './http'
 // constant and redeploy, or set the APP_LATEST_JSON variable on the host to the same shape (no code change).
 export const APP_LATEST = {
   notes: [
-    'Buy with card or Google Pay: pick SOL or USDC and an amount, and MoonPay opens inside Mintseer. Your address is copied first, so you only paste it.',
-    'Add money now has three clear ways: card or Google Pay, receive from another wallet, or an exchange (Pintu, Indodax and Tokocrypto take rupiah by bank transfer or QRIS).',
-    'Since 1.5.0: create as many wallets as you like right in Mintseer, or import one with its recovery words.',
+    'Prices with cents now always show both digits: $4.50, not $4.5.',
+    'Short info lines use plain commas instead of dots, so they read clearly, also with a screen reader.',
+    'Since 1.5.2: buy with card or Google Pay through MoonPay, receive crypto, or use an exchange, all from Add money.',
   ],
   publishedAt: '2026-12-15',
   url: 'https://github.com/kunfahrizalmuha/mintseer/releases/latest',
-  version: '1.5.2',
-  versionCode: 19,
+  version: '1.5.3',
+  versionCode: 20,
 }
 
 type Latest = typeof APP_LATEST

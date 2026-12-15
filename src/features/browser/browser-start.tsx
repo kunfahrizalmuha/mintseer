@@ -70,7 +70,7 @@ export function VerifiedRow({ onOpen, site }: { site: VerifiedSite; onOpen: (url
           <Ionicons color="#10B981" name="shield-checkmark" size={14} />
         </View>
         <Text className="text-xs text-muted" numberOfLines={1}>
-          {site.note} · {site.domains[0]}
+          {site.note}, {site.domains[0]}
         </Text>
       </View>
       <Ionicons color={mutedColor} name="chevron-forward" size={18} />

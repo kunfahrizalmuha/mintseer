@@ -168,7 +168,7 @@ function buildRow(item: WatchItem, p: Palette) {
           <TextWidget maxLines={1} style={{ color: p.ink, fontSize: 14, fontWeight: '700' }} text={item.symbol} truncate="END" />
           <TextWidget
             style={{ color: levelColor(item.level, p), fontSize: 11 }}
-            text={`${item.level} risk${cap(item) ? ` · ${cap(item)}` : ''}`}
+            text={`${item.level} risk${cap(item) ? `, ${cap(item)}` : ''}`}
           />
         </FlexWidget>
       </FlexWidget>
@@ -550,7 +550,7 @@ function buildCopy(traders: TraderItem[], maxRows: number, p: Palette) {
                   text={`${trade.kind === 'buy' ? 'Bought' : 'Sold'} ${trade.symbol}`}
                   truncate="END"
                 />
-                <TextWidget maxLines={1} style={{ color: p.muted, fontSize: 10 }} text={`${t.label} · ${ago(trade.at)} ago`} truncate="END" />
+                <TextWidget maxLines={1} style={{ color: p.muted, fontSize: 10 }} text={`${t.label}, ${ago(trade.at)} ago`} truncate="END" />
               </FlexWidget>
             </FlexWidget>
             <TextWidget style={{ color: p.ink, fontSize: 13, fontWeight: '600' }} text={formatUsd(trade.usd)} />

@@ -88,7 +88,7 @@ function TraderLine({ rank, trader }: { trader: TraderRow; rank: number }) {
           {shortAddress(trader.wallet)}
         </Text>
         <Text className="text-xs text-muted" style={NUMERIC}>
-          {trader.buys} buy{trader.buys === 1 ? '' : 's'} · {trader.sells} sell{trader.sells === 1 ? '' : 's'}
+          {trader.buys} buy{trader.buys === 1 ? '' : 's'}, {trader.sells} sell{trader.sells === 1 ? '' : 's'}
         </Text>
       </View>
       <View className="items-end gap-0.5">

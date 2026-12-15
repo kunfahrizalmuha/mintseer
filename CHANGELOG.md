@@ -2,6 +2,16 @@
 
 Every Mintseer release, newest first (dates in UTC). The newest APK is always on the [latest release](https://github.com/kunfahrizalmuha/mintseer/releases/latest), and the code of each version stays under its git tag (for example `v1.3.2`).
 
+## 1.5.3 (2026-12-15)
+
+Fixes from an audit of every screen:
+
+- **Prices with cents show both digits.** Get paid and Pay showed $4.5 for a price of 4.50; now it is $4.50. Whole
+  prices stay whole ($5), and amounts of 1,000 or more have no cents, as before.
+- **Plain commas in short info lines.** About 30 lines (a token's buys and sells, a trader's last trade, a connected
+  site, a watched token's risk and score, the widgets) used a raised dot as a separator. They now use commas, which
+  read clearly and are read out properly by screen readers. The balance button on Trade now says "tap for max".
+
 ## 1.5.2 (2026-12-15)
 
 Add money, laid out like a wallet's deposit screen, still with no sign-up or partner key:

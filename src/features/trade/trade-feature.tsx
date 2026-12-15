@@ -242,7 +242,7 @@ export function TradeFeature({ initialSide = 'buy', mint }: { mint: string; init
         <View className="flex-1">
           <Text className="text-[23px] font-semibold text-foreground">{t.name}</Text>
           <Text className="text-sm text-muted" style={NUMERIC}>
-            {t.symbol} · {formatPrice(t.price)}
+            {t.symbol}, {formatPrice(t.price)}
           </Text>
         </View>
       </View>
@@ -291,7 +291,7 @@ export function TradeFeature({ initialSide = 'buy', mint }: { mint: string; init
               <Text className="text-sm text-brand" style={NUMERIC}>
                 {balance.isPending
                   ? 'Balance...'
-                  : `Balance ${balance.data?.toLocaleString('en-US', { maximumFractionDigits: 4 }) ?? '0'} · Max`}
+                  : `Balance ${balance.data?.toLocaleString('en-US', { maximumFractionDigits: 4 }) ?? '0'}, tap for max`}
               </Text>
             </Pressable>
           ) : null}

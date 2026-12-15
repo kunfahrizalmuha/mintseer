@@ -50,7 +50,7 @@ function Header({
           {name}
         </Text>
         <Text className="text-base text-muted" style={NUMERIC}>
-          {symbol.toUpperCase()} · {formatPrice(price)}{' '}
+          {symbol.toUpperCase()}, {formatPrice(price)}{' '}
           <Text
             className={
               change === null
@@ -239,7 +239,7 @@ export function StockScreen({ id }: { id: string }) {
                     <View className="flex-1">
                       <Text className="text-base font-medium text-foreground">{token.name}</Text>
                       <Text className="text-xs text-muted" style={MONO}>
-                        {token.symbol.toUpperCase()} · {shortAddress(token.platforms!.solana!)}
+                        {token.symbol.toUpperCase()}, {shortAddress(token.platforms!.solana!)}
                       </Text>
                     </View>
                     <Ionicons color={mutedColor} name="chevron-forward" size={16} />

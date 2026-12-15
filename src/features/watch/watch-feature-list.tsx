@@ -52,7 +52,7 @@ function WatchRow({ item, onPress }: { item: WatchItem; onPress: () => void }) {
           {item.symbol} <Text className="font-normal text-muted">{item.name}</Text>
         </Text>
         <Text className={`text-sm ${STATUS[level.status].textClass}`} style={NUMERIC}>
-          {item.level} risk · {item.score}/100
+          {item.level} risk, {item.score}/100
         </Text>
       </View>
       <View className="items-end gap-0.5">
@@ -181,7 +181,7 @@ export function WatchFeatureList() {
 
       {items.length ? (
         <ScanUiSection
-          note={`${seeker ? `${items.length} watched` : `${items.length} of ${FREE_WATCH_LIMIT} free slots`}${newest ? ` · updated ${formatAge(new Date(newest).toISOString())} ago` : ''}`}
+          note={`${seeker ? `${items.length} watched` : `${items.length} of ${FREE_WATCH_LIMIT} free slots`}${newest ? `, updated ${formatAge(new Date(newest).toISOString())} ago` : ''}`}
           title="Tokens you watch"
         >
           {items.map((item, index) => (

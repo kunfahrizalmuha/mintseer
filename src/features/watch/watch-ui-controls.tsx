@@ -56,7 +56,7 @@ function summary(item: WatchItem, now: number): string {
   if (item.snoozedUntil && item.snoozedUntil > now) {
     return `Muted until ${new Date(item.snoozedUntil).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}`
   }
-  return parts.length ? `Alerts: ${parts.join(' · ')}` : 'Alerts: 10% moves, pool money and safety changes'
+  return parts.length ? `Alerts: ${parts.join(', ')}` : 'Alerts: 10% moves, pool money and safety changes'
 }
 
 // Per-token controls under each watched token: its alerts, the square widget, and remove.

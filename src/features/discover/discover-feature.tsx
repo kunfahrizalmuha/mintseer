@@ -95,8 +95,8 @@ function poolRows(doc: PoolDoc | null, isNewFeed: boolean): Row[] {
     const liquidity = toNumber(a.reserve_in_usd)
     const age = formatShortAge(a.pool_created_at)
     const meta = isNewFeed
-      ? [age ? `${age} old` : null, `Pool ${formatUsd(liquidity)}`].filter(Boolean).join(' · ')
-      : [cap ? `Market cap ${formatUsd(cap)}` : null, `Pool ${formatUsd(liquidity)}`].filter(Boolean).join(' · ')
+      ? [age ? `${age} old` : null, `Pool ${formatUsd(liquidity)}`].filter(Boolean).join(', ')
+      : [cap ? `Market cap ${formatUsd(cap)}` : null, `Pool ${formatUsd(liquidity)}`].filter(Boolean).join(', ')
     rows.push({
       buyers1h: a.transactions?.h1?.buyers ?? null,
       change: toNumber(a.price_change_percentage?.h24),
@@ -302,7 +302,7 @@ function MarketRow({ rank, row }: { row: Row; rank?: number }) {
               size={12}
             />
             <Text className={`flex-1 text-xs ${STATUS[worst].textClass}`} numberOfLines={1}>
-              {row.flags.map((f) => f.text).join(' · ')}
+              {row.flags.map((f) => f.text).join('; ')}
             </Text>
           </View>
         ) : null}
@@ -437,7 +437,7 @@ function NewsList({ items }: { items: News[] }) {
               {lead.title}
             </Text>
             <Text className="text-xs text-muted" numberOfLines={1}>
-              {lead.source_name} · {formatAge(lead.posted_at)} ago
+              {lead.source_name}, {formatAge(lead.posted_at)} ago
             </Text>
           </View>
         </PressableScale>
@@ -455,7 +455,7 @@ function NewsList({ items }: { items: News[] }) {
                 {n.title}
               </Text>
               <Text className="text-xs text-muted" numberOfLines={1}>
-                {n.source_name} · {formatAge(n.posted_at)} ago
+                {n.source_name}, {formatAge(n.posted_at)} ago
               </Text>
             </View>
             {n.image ? (

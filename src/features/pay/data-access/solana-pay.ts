@@ -174,16 +174,17 @@ export function useUsdcPrice(currency: string) {
 // Money in a currency the way the phone writes it: Rp 150.000 on an Indonesian phone, $9.32 on an American one.
 export function formatMoney(value: number, currency: string): string {
   const code = currency.toUpperCase()
-  const digits = Math.abs(value) >= 1000 ? 0 : 2
+  // A price shows cents only when it has them, and then always two: $5, $4.50, never $4.5.
+  const digits = Math.abs(value) >= 1000 || Number.isInteger(value) ? 0 : 2
   try {
     return new Intl.NumberFormat(undefined, {
       currency: code,
       maximumFractionDigits: digits,
-      minimumFractionDigits: 0,
+      minimumFractionDigits: digits,
       style: 'currency',
     }).format(value)
   } catch {
-    return `${code} ${value.toLocaleString('en-US', { maximumFractionDigits: digits })}`
+    return `${code} ${value.toLocaleString('en-US', { maximumFractionDigits: digits, minimumFractionDigits: digits })}`
   }
 }
 

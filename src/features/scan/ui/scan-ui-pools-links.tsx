@@ -38,7 +38,7 @@ export function ScanUiPools({ facts }: { facts: TokenFacts }) {
               <Text className="text-xs text-muted" numberOfLines={1}>
                 {[pool.dex, pool.createdAt ? `opened ${formatAge(pool.createdAt, facts.fetchedAt)} ago` : null]
                   .filter(Boolean)
-                  .join(' · ')}
+                  .join(', ')}
               </Text>
             </View>
             <View className="items-end gap-0.5">

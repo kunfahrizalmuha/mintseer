@@ -130,8 +130,8 @@ function TraderCard({ trader }: { trader: TraderItem }) {
               {shortAddress(trader.address)}
             </Text>
             {trader.alerts
-              ? ` · alerts on ${trader.kinds === 'both' ? 'trades' : `${trader.kinds}s`}${trader.minUsd ? ` of ${formatUsd(trader.minUsd)} or more` : ''}`
-              : ' · alerts off'}
+              ? `, alerts on ${trader.kinds === 'both' ? 'trades' : `${trader.kinds}s`}${trader.minUsd ? ` of ${formatUsd(trader.minUsd)} or more` : ''}`
+              : ', alerts off'}
           </Text>
         </View>
       </Pressable>
@@ -153,7 +153,7 @@ function TraderCard({ trader }: { trader: TraderItem }) {
                     {trade.kind === 'buy' ? 'Bought' : 'Sold'} {trade.symbol}
                   </Text>
                   <Text className="text-xs text-muted" style={NUMERIC}>
-                    {formatUsd(trade.usd)} · {formatAge(new Date(trade.at).toISOString())} ago
+                    {formatUsd(trade.usd)}, {formatAge(new Date(trade.at).toISOString())} ago
                   </Text>
                 </Pressable>
                 <PressableScale
@@ -348,7 +348,7 @@ export function CopyFeature() {
                         {shortAddress(t.address)}
                       </Text>
                       <Text className="text-xs text-muted" numberOfLines={1} style={NUMERIC}>
-                        {formatUsd(t.volumeUsd)} traded · {t.buys} buys, {t.sells} sells · {t.tokens.slice(0, 2).join(', ')}
+                        {formatUsd(t.volumeUsd)} traded, {t.buys} buys, {t.sells} sells, {t.tokens.slice(0, 2).join(', ')}
                       </Text>
                     </Pressable>
                     <PressableScale

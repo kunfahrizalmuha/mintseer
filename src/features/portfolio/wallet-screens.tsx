@@ -152,7 +152,7 @@ export function ProfilesScreen() {
                 <View className="flex-1">
                   <Text className="text-base font-semibold text-foreground">{p.label}</Text>
                   <Text className="text-xs text-muted" style={MONO}>
-                    {shortAddress(p.address)} · {KIND_LABEL[p.kind]}
+                    {shortAddress(p.address)}, {KIND_LABEL[p.kind]}
                   </Text>
                 </View>
                 {p.kind === 'local' ? (

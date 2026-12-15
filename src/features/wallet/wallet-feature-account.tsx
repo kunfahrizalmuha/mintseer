@@ -66,7 +66,7 @@ export function WalletFeatureAccount({ account, disconnect }: { account: Account
         </Pressable>
       </View>
       <Card.Description className="leading-relaxed">
-        {skrDomain ? `${skrDomain} · ${ellipsify(account.address)}` : ellipsify(account.address)}
+        {skrDomain ? `${skrDomain}, ${ellipsify(account.address)}` : ellipsify(account.address)}
       </Card.Description>
       {isSeekerVerified ? (
         <Chip className="self-start" color="success" size="sm" variant="soft">

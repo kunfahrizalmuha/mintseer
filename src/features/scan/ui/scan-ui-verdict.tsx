@@ -50,7 +50,7 @@ export function ScanUiVerdict({ onStripPress, report }: { report: TokenReport; o
       <Text className="text-base leading-6 font-medium text-foreground">{verdict.headline}</Text>
       <ScanUiAssayStrip checks={report.checks} onPress={onStripPress} />
       <Text className="text-xs text-muted" style={NUMERIC}>
-        {score.passes} passed · {score.warns} caution · {score.fails} failed · {score.unknown} without data
+        {score.passes} passed, {score.warns} caution, {score.fails} failed, {score.unknown} without data
       </Text>
       {verdict.watchOut.length ? (
         <View className="gap-2">

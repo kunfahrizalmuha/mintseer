@@ -71,7 +71,7 @@ function WalletRow({ address, first, hint, label, onPress }: { address: string; 
           <Text className="text-xs text-muted" style={MONO}>
             {shortAddress(address)}
           </Text>
-          {' · '}
+          {', '}
           {hint}
         </Text>
       </View>

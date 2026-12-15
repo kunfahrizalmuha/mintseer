@@ -147,7 +147,7 @@ export function WatchUiAlertEditor({ item, onClose, open }: { item: WatchItem; o
     <Sheet
       onClose={onClose}
       open={open}
-      subtitle={`Now ${formatPrice(item.last.priceUsd)}${cap ? ` · market cap ${formatUsdWords(cap)}` : ''}`}
+      subtitle={`Now ${formatPrice(item.last.priceUsd)}${cap ? `, market cap ${formatUsdWords(cap)}` : ''}`}
       title={`Alerts for ${item.symbol}`}
     >
       <Block hint="In US dollars. Each target alerts once, then clears." icon="pricetag-outline" title="Price target">
