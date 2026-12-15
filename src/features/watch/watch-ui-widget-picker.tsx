@@ -18,6 +18,7 @@ const ICONS: Record<string, IconName> = {
   CopyFeed: 'people-outline',
   TokenChart: 'analytics-outline',
   Movers: 'swap-vertical',
+  Portfolio: 'wallet-outline',
   RiskBoard: 'shield-half-outline',
   Ticker: 'ellipsis-horizontal',
   TokenGrid: 'grid-outline',
@@ -99,8 +100,8 @@ export function WatchUiEmptyPopup({ onClose, open }: { open: boolean; onClose: (
             Watch a token first
           </Text>
           <Text className="text-base leading-6 text-muted">
-            Widgets show the tokens on your watchlist, and it is empty. Check a token, tap Watch on its report, then
-            come back to add a widget.
+            Most widgets show the tokens on your watchlist, and it is empty. Check a token, tap Watch on its report,
+            then come back to add a widget. The Portfolio widget needs no watchlist: add it from the Wallet tab.
           </Text>
         </View>
         <View className="gap-3">

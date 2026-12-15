@@ -519,7 +519,7 @@ function holderTrend(f: TokenFacts): RiskCheck {
   if (change === null || f.holders.count7dAgo === null || f.holders.count === null) {
     return make('holder_trend', 'holders', label, 'unknown', 'Not enough holder history yet.')
   }
-  const base = `Holders went from ${f.holders.count7dAgo.toLocaleString('en-US')} to ${f.holders.count.toLocaleString('en-US')} in 7 days (${change >= 0 ? '+' : '−'}${formatPercent(Math.abs(change))}).`
+  const base = `Holders went from ${f.holders.count7dAgo.toLocaleString('en-US')} to ${f.holders.count.toLocaleString('en-US')} in 7 days (${change >= 0 ? '+' : '-'}${formatPercent(Math.abs(change))}).`
   if (change < -3) return make('holder_trend', 'holders', label, 'warn', `${base} People are leaving.`)
   return make('holder_trend', 'holders', label, 'pass', base)
 }

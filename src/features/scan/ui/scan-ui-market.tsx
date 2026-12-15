@@ -13,12 +13,10 @@ function Change({ label, value }: { label: string; value: number | null }) {
       : value > 0
         ? 'text-pass'
         : 'text-fail'
-  const arrow = value === null || value === 0 ? '' : value > 0 ? '▲ ' : '▼ '
   return (
     <View className="flex-1 items-center gap-0.5 py-3">
       <Text className="text-xs text-muted">{label}</Text>
       <Text className={`text-sm font-medium ${tone}`} style={NUMERIC}>
-        {arrow}
         {formatSignedPercent(value)}
       </Text>
     </View>
@@ -68,7 +66,7 @@ export function ScanUiMarket({ facts }: { facts: TokenFacts }) {
           <ScanUiStatRow
             icon="repeat-outline"
             label="Buys and sells, 24 hours"
-            value={`${formatCount(tx.buys)} buys, ${formatCount(tx.sells)} sells`}
+            value={`${formatCount(tx.buys)} ${tx.buys === 1 ? 'buy' : 'buys'}, ${formatCount(tx.sells)} ${tx.sells === 1 ? 'sell' : 'sells'}`}
           />
         </>
       ) : null}

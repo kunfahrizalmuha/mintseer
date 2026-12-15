@@ -188,16 +188,14 @@ function SlideCard({ onPress, slide, width }: { slide: Slide; width: number; onP
       accessibilityRole="button"
       className="flex-row items-center gap-4 overflow-hidden rounded-3xl bg-surface py-4 pl-5 pr-4"
       onPress={onPress}
-      style={{ height: CARD_HEIGHT, width }}
+      // At least this tall, and taller when a small screen or large text needs more lines: every card then grows to
+      // the tallest one, so no sentence is ever cut off.
+      style={{ flexGrow: 1, minHeight: CARD_HEIGHT, width }}
     >
       <View className="flex-1 gap-1.5">
         <Text className="text-xs font-semibold text-brand">{slide.eyebrow}</Text>
-        <Text className="text-[19px] font-bold leading-6 tracking-tight text-foreground" numberOfLines={2}>
-          {slide.title}
-        </Text>
-        <Text className="text-sm leading-5 text-muted" numberOfLines={3}>
-          {slide.body}
-        </Text>
+        <Text className="text-[19px] font-bold leading-6 tracking-tight text-foreground">{slide.title}</Text>
+        <Text className="text-sm leading-5 text-muted">{slide.body}</Text>
         <View className="mt-1 flex-row items-center gap-1">
           <Text className="text-sm font-semibold text-foreground">{slide.cta}</Text>
           <Ionicons color={foregroundColor} name="arrow-forward" size={15} />

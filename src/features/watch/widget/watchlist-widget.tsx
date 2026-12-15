@@ -3,8 +3,9 @@
 
 import { FlexWidget, ImageWidget, SvgWidget, TextWidget } from 'react-native-android-widget'
 
-import { formatPrice, formatSignedPercent, formatUsd } from '@/features/scan/util/format'
+import { formatPrice, formatSignedPercent, formatUsd, getDisplayCurrency, shortAddress } from '@/features/scan/util/format'
 import type { TraderItem } from '@/features/copy/data-access/traders-store'
+import type { PortfolioSnapshot } from '@/features/portfolio/data-access/portfolio-snapshot'
 import type { WatchItem } from '@/features/watch/data-access/watchlist-store'
 
 import { widgetLogo } from './widget-logos'
@@ -566,4 +567,90 @@ function buildCopy(traders: TraderItem[], maxRows: number, p: Palette) {
 export function renderCopyFeed(traders: TraderItem[], heightDp: number) {
   const maxRows = Math.max(1, Math.min(6, Math.floor((heightDp - 50) / 42)))
   return { dark: buildCopy(traders, maxRows, DARK), light: buildCopy(traders, maxRows, LIGHT) }
+}
+
+// ---------- Portfolio (4x2): what your wallet is worth, today's move, profit and the biggest holdings ----------
+
+// Full money with cents up to $100,000 ($1,284.20), short above it ($1.3M), in the display currency.
+function money(valueUsd: number, signed = false) {
+  const { perUsd, symbol } = getDisplayCurrency()
+  const value = valueUsd * perUsd
+  const sign = value < 0 ? '-' : signed && value > 0 ? '+' : ''
+  const abs = Math.abs(value)
+  if (abs >= 100_000) return `${sign}${formatUsd(abs / perUsd)}`
+  return `${sign}${symbol}${abs.toLocaleString('en-US', { maximumFractionDigits: 2, minimumFractionDigits: 2 })}`
+}
+
+function toneOf(value: number | null, p: Palette) {
+  return value === null || Math.abs(value) < 0.005 ? p.muted : value > 0 ? p.up : p.down
+}
+
+function buildPortfolio(snapshot: PortfolioSnapshot | null, hasWallet: boolean, hidden: boolean, heightDp: number, p: Palette) {
+  if (!hasWallet) return emptyShell(p, 'Make or connect a wallet in Mintseer to see what it is worth here.', 'mintseer://wallet')
+  if (!snapshot) return emptyShell(p, 'Reading your wallet. Tap to open Mintseer if this stays empty.', 'mintseer://wallet')
+  const show = (text: string) => (hidden ? '****' : text)
+  const time = new Date(snapshot.updatedAt).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })
+  const today =
+    snapshot.changeUsd === null
+      ? 'No price move data for today'
+      : `${show(money(snapshot.changeUsd, true))} today (${formatSignedPercent(snapshot.changePct)})`
+  const profit = [
+    snapshot.realizedUsd !== null ? { label: 'Realized', value: snapshot.realizedUsd } : null,
+    snapshot.unrealizedUsd !== null ? { label: 'Unrealized', value: snapshot.unrealizedUsd } : null,
+  ].filter((x): x is { label: string; value: number } => x !== null)
+  return shell(
+    p,
+    'mintseer://wallet',
+    <FlexWidget style={{ flexDirection: 'column', height: 'match_parent', width: 'match_parent' }}>
+      {header(p, 'Portfolio', `Updated ${time}`)}
+      <TextWidget
+        maxLines={1}
+        style={{ color: p.muted, fontSize: 11 }}
+        text={
+          snapshot.label.includes(shortAddress(snapshot.address))
+            ? snapshot.label
+            : `${snapshot.label}, ${shortAddress(snapshot.address)}`
+        }
+        truncate="END"
+      />
+      <TextWidget style={{ color: p.ink, fontSize: 24, fontWeight: '700' }} text={show(money(snapshot.total))} />
+      <TextWidget style={{ color: toneOf(snapshot.changeUsd, p), fontSize: 12, fontWeight: '600' }} text={today} />
+      {heightDp >= 140 && profit.length ? (
+        <FlexWidget style={{ flexDirection: 'row', flexGap: 14, marginTop: 6 }}>
+          {profit.map((x) => (
+            <FlexWidget key={x.label} style={{ flexDirection: 'row', flexGap: 4 }}>
+              <TextWidget style={{ color: p.muted, fontSize: 11 }} text={`${x.label} profit`} />
+              <TextWidget style={{ color: toneOf(x.value, p), fontSize: 11, fontWeight: '700' }} text={show(money(x.value, true))} />
+            </FlexWidget>
+          ))}
+        </FlexWidget>
+      ) : null}
+      {heightDp >= 175 && snapshot.top.length ? (
+        <FlexWidget
+          style={{ borderTopColor: p.line, borderTopWidth: 1, flexDirection: 'row', flexGap: 12, marginTop: 8, paddingTop: 8, width: 'match_parent' }}
+        >
+          {snapshot.top.map((h) => (
+            <FlexWidget
+              clickAction="OPEN_URI"
+              clickActionData={{ uri: `mintseer://token/${h.mint}` }}
+              key={h.mint}
+              style={{ alignItems: 'center', flexDirection: 'row', flexGap: 5 }}
+            >
+              {logo(h, p, 18)}
+              <TextWidget maxLines={1} style={{ color: p.ink, fontSize: 11, fontWeight: '700' }} text={h.symbol} truncate="END" />
+              <TextWidget style={{ color: p.muted, fontSize: 11 }} text={show(formatUsd(h.valueUsd))} />
+            </FlexWidget>
+          ))}
+        </FlexWidget>
+      ) : null}
+      {heightDp >= 150 ? <TextWidget style={{ color: p.muted, fontSize: 9, marginTop: 6 }} text="Data provided by CoinGecko" /> : null}
+    </FlexWidget>,
+  )
+}
+
+export function renderPortfolio(snapshot: PortfolioSnapshot | null, hasWallet: boolean, hidden: boolean, heightDp: number) {
+  return {
+    dark: buildPortfolio(snapshot, hasWallet, hidden, heightDp, DARK),
+    light: buildPortfolio(snapshot, hasWallet, hidden, heightDp, LIGHT),
+  }
 }

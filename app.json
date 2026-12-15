@@ -12,7 +12,7 @@
       ],
       "package": "com.mintseer.app",
       "predictiveBackGestureEnabled": false,
-      "versionCode": 20,
+      "versionCode": 21,
       "permissions": [
         "android.permission.NFC"
       ],
@@ -108,6 +108,18 @@
               "name": "Watchlist",
               "label": "Mintseer watchlist",
               "description": "Prices and risk for the tokens you watch",
+              "minWidth": "250dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
+              "maxResizeHeight": "480dp",
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 1800000
+            },
+            {
+              "name": "Portfolio",
+              "label": "Mintseer portfolio",
+              "description": "What your wallet is worth, today's move and your profit",
               "minWidth": "250dp",
               "minHeight": "110dp",
               "targetCellWidth": 4,
@@ -233,6 +245,6 @@
       "favicon": "./assets/images/favicon.png",
       "output": "static"
     },
-    "version": "1.5.3"
+    "version": "1.5.4"
   }
 }

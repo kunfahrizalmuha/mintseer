@@ -318,7 +318,7 @@ export function SecurityScreen() {
           right={<Switch isSelected={settings.appLock} onSelectedChange={(v) => void toggleLock(v)} />}
         />
         <Row
-          detail="Show •••• instead of amounts"
+          detail="Show **** instead of amounts"
           icon="eye-off-outline"
           label="Hide balances"
           right={

@@ -5,14 +5,14 @@ import { dataResponse } from './http'
 // constant and redeploy, or set the APP_LATEST_JSON variable on the host to the same shape (no code change).
 export const APP_LATEST = {
   notes: [
-    'Prices with cents now always show both digits: $4.50, not $4.5.',
-    'Short info lines use plain commas instead of dots, so they read clearly, also with a screen reader.',
-    'Since 1.5.2: buy with card or Google Pay through MoonPay, receive crypto, or use an exchange, all from Add money.',
+    "New Portfolio widget: your wallet's value, today's move and your profit, right on the home screen.",
+    'The how-to tour opens by itself only once, with new recordings and a step for Pay and Get paid.',
+    'Tiny prices are written out in full, and a token without a logo shows its first letter instead of a grey circle.',
   ],
   publishedAt: '2026-12-15',
   url: 'https://github.com/kunfahrizalmuha/mintseer/releases/latest',
-  version: '1.5.3',
-  versionCode: 20,
+  version: '1.5.4',
+  versionCode: 21,
 }
 
 type Latest = typeof APP_LATEST

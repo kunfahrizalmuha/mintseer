@@ -55,8 +55,8 @@ export function ScanUiVerdict({ onStripPress, report }: { report: TokenReport; o
       {verdict.watchOut.length ? (
         <View className="gap-2">
           {verdict.watchOut.map((line) => (
-            <View className="flex-row gap-2" key={line}>
-              <Text className="text-base text-foreground">•</Text>
+            <View className="flex-row gap-2.5" key={line}>
+              <View accessibilityElementsHidden className="mt-2 h-1.5 w-1.5 rounded-full bg-foreground" importantForAccessibility="no" />
               <Text className="flex-1 text-sm leading-5 text-foreground">{line}</Text>
             </View>
           ))}

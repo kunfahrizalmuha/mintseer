@@ -3,6 +3,7 @@ import * as TaskManager from 'expo-task-manager'
 
 import { refreshTraders } from '@/features/copy/data-access/refresh-traders'
 import { getTraders } from '@/features/copy/data-access/traders-store'
+import { isPortfolioWidgetPlaced, refreshPortfolioSnapshot } from '@/features/portfolio/data-access/portfolio-snapshot'
 import { checkForUpdateInBackground } from '@/features/update/app-update'
 import { updateWatchlistWidget } from '@/features/watch/widget/widget-task-handler'
 
@@ -19,7 +20,10 @@ TaskManager.defineTask(WATCH_TASK, async () => {
     if (getWatchlist().length) await refreshWatchlist({ notify: true })
     // Traders the user follows: new trades become alerts.
     if (getTraders().length) await refreshTraders({ notify: true })
-    if (getWatchlist().length || getTraders().length) await updateWatchlistWidget()
+    // A Portfolio widget on the home screen: read the wallet again for it.
+    const portfolio = isPortfolioWidgetPlaced()
+    if (portfolio) await refreshPortfolioSnapshot().catch(() => null)
+    if (getWatchlist().length || getTraders().length || portfolio) await updateWatchlistWidget()
     // At most twice a day: is there a newer Mintseer? One notification per new version.
     await checkForUpdateInBackground((release) => sendUpdateNotice(release))
     return BackgroundTask.BackgroundTaskResult.Success

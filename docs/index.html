@@ -194,7 +194,7 @@ section { padding-block: 88px; border-top: 1px solid #16181D; }
 .video-note { margin-top: 14px; color: var(--slate); font-size: 15px; }
 .video-note a { color: var(--fog); }
 @media (max-width: 640px) { .video .play { width: 64px; height: 64px; } }
-.tour { display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px 24px; margin-top: 44px; }
+.tour { display: grid; grid-template-columns: repeat(4, 1fr); gap: 40px 24px; margin-top: 44px; }
 .swipe-hint { display: none; }
 /* Phones: the recordings become one row you swipe, with the next one peeking in, instead of a 4,000 px stack. */
 @media (max-width: 800px) {
@@ -338,7 +338,7 @@ footer { border-top: 1px solid #16181D; padding-block: 48px 64px; color: var(--s
             <li>Free, no account</li>
             <li>Android 7 or newer</li>
             <li>94 MB</li>
-            <li>Version 1.5.3</li>
+            <li>Version 1.5.4</li>
           </ul>
           </div>
           <img class="phone" src="screens/report.webp" width="540" height="1133" fetchpriority="high" alt="Mintseer's check of Jupiter: Looks OK, low risk, score 15 of 100, with jump buttons and a price chart.">
@@ -348,7 +348,7 @@ footer { border-top: 1px solid #16181D; padding-block: 48px 64px; color: var(--s
         <div class="wrap hero">
           <div>
             <p class="slide-title">Alerts and widgets that are yours.</p>
-            <p class="lede">Watch a token and set your own alerts: <strong>price and market cap targets</strong>, moves of 5 to 50%, and regular price updates. Nine home screen widgets keep it in sight.</p>
+            <p class="lede">Watch a token and set your own alerts: <strong>price and market cap targets</strong>, moves of 5 to 50%, and regular price updates. Ten home screen widgets keep it in sight, one of them with your whole wallet: its value, today's move and your profit.</p>
             <div class="actions">
             <a class="btn btn-primary" href="#how">See it work</a>
             <a class="btn btn-raised" href="#features">All features</a>
@@ -374,7 +374,7 @@ footer { border-top: 1px solid #16181D; padding-block: 48px 64px; color: var(--s
         <div class="wrap hero">
           <div>
             <p class="slide-title">Made for people new to crypto.</p>
-            <p class="lede">A seven-step tour with recordings of the real app. If the phone has no wallet yet, a guide helps you <strong>install one and create it</strong> in three steps.</p>
+            <p class="lede">An eight-step tour with recordings of the real app. If the phone has no wallet yet, a guide helps you <strong>install one and create it</strong> in three steps.</p>
             <div class="actions">
             <a class="btn btn-primary" href="#get">How to install</a>
             <a class="btn btn-raised" href="#how">Watch the recordings</a>
@@ -430,12 +430,12 @@ footer { border-top: 1px solid #16181D; padding-block: 48px 64px; color: var(--s
           <figcaption><strong>1. Check any token</strong><span>Paste its address or scan its QR code. The answer takes a few seconds.</span></figcaption>
         </figure>
         <figure>
-          <img src="gifs/watch.gif" width="330" height="440" loading="lazy" alt="Screen recording: watching a token, setting its alerts and adding home screen widgets.">
-          <figcaption><strong>2. Watch it</strong><span>Get a notification when the price hits your target or something changes, and see it on your home screen.</span></figcaption>
+          <img src="gifs/report.gif" width="330" height="440" loading="lazy" alt="Screen recording: a token report from the verdict to the chart, the market and the safety checks.">
+          <figcaption><strong>2. Read the answer</strong><span>One word on top, then every check explained in one sentence.</span></figcaption>
         </figure>
         <figure>
-          <img src="gifs/browser.gif" width="330" height="440" loading="lazy" alt="Screen recording: Jupiter in the Mintseer browser, connecting through the Mintseer wallet.">
-          <figcaption><strong>3. Use Solana apps safely</strong><span>Open sites like Jupiter inside Mintseer. Pick Mintseer in the site's wallet list and approve in your own wallet.</span></figcaption>
+          <img src="gifs/watch.gif" width="330" height="440" loading="lazy" alt="Screen recording: watching a token, setting its alerts, and the Portfolio and Watchlist widgets on a home screen.">
+          <figcaption><strong>3. Watch it</strong><span>Get a notification when the price hits your target or something changes, and see your tokens and your wallet on your home screen.</span></figcaption>
         </figure>
         <figure>
           <img src="gifs/copy.gif" width="330" height="440" loading="lazy" alt="Screen recording: the busiest traders, a followed trader with Copy buttons, and the swap a copy opens.">
@@ -446,11 +446,19 @@ footer { border-top: 1px solid #16181D; padding-block: 48px 64px; color: var(--s
           <figcaption><strong>5. X-ray any wallet</strong><span>What a wallet holds, how much it made or lost, and which of its tokens are hard to sell.</span></figcaption>
         </figure>
         <figure>
-          <img src="gifs/wallet.gif" width="330" height="440" loading="lazy" alt="Screen recording: connecting a wallet in Mintseer.">
-          <figcaption><strong>6. Connect your wallet</strong><span>Only needed to buy, sell or send. Seed Vault on a Seeker, Phantom or Solflare; your keys stay there.</span></figcaption>
+          <img src="gifs/wallet.gif" width="330" height="440" loading="lazy" alt="Screen recording: making a new wallet in Mintseer, the Wallet tab, and Add money.">
+          <figcaption><strong>6. Your wallet</strong><span>Make one right in Mintseer or connect Seed Vault, Phantom or Solflare. Add money with a card or Google Pay.</span></figcaption>
+        </figure>
+        <figure>
+          <img src="gifs/pay.gif" width="330" height="440" loading="lazy" alt="Screen recording: Get paid, typing a price in dollars and showing the payment QR code.">
+          <figcaption><strong>7. Pay and get paid</strong><span>Pay a shop with any token, or show a QR code with your price in your own money. The shop receives USDC.</span></figcaption>
+        </figure>
+        <figure>
+          <img src="gifs/browser.gif" width="330" height="440" loading="lazy" alt="Screen recording: Jupiter in the Mintseer browser, connecting through the Mintseer wallet.">
+          <figcaption><strong>8. Use Solana apps safely</strong><span>Open sites like Jupiter inside Mintseer. Pick Mintseer in the site's wallet list and approve in your own wallet.</span></figcaption>
         </figure>
       </div>
-      <p class="swipe-hint"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>Swipe sideways for all six</p>
+      <p class="swipe-hint"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>Swipe sideways for all eight</p>
     </div>
   </section>
 
@@ -579,7 +587,7 @@ footer { border-top: 1px solid #16181D; padding-block: 48px 64px; color: var(--s
       <div class="row">
         <div class="shots">
           <figure>
-            <img src="screens/widgets.webp" width="540" height="1133" loading="lazy" alt="Token grid, biggest movers and token strip widgets on an Android home screen.">
+            <img src="screens/widgets.webp" width="540" height="1133" loading="lazy" alt="The Portfolio widget with a wallet's value, today's move and profit, and the Watchlist widget, on an Android home screen.">
             <figcaption>Home screen widgets</figcaption>
           </figure>
           <figure>

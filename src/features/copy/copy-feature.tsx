@@ -348,7 +348,7 @@ export function CopyFeature() {
                         {shortAddress(t.address)}
                       </Text>
                       <Text className="text-xs text-muted" numberOfLines={1} style={NUMERIC}>
-                        {formatUsd(t.volumeUsd)} traded, {t.buys} buys, {t.sells} sells, {t.tokens.slice(0, 2).join(', ')}
+                        {formatUsd(t.volumeUsd)} traded, {t.buys} {t.buys === 1 ? 'buy' : 'buys'}, {t.sells} {t.sells === 1 ? 'sell' : 'sells'}, {t.tokens.slice(0, 2).join(', ')}
                       </Text>
                     </Pressable>
                     <PressableScale

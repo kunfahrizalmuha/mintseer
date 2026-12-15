@@ -193,7 +193,7 @@ export function ScanUiChart({ facts }: { facts: TokenFacts }) {
             <Text className={`text-sm ${up ? 'text-pass' : 'text-fail'}`} numberOfLines={1} style={NUMERIC}>
               {change === null
                 ? ' '
-                : `${up ? '▲' : '▼'} ${formatSignedPercent(change)}  ${scrub !== null && candleAt ? timeLabel(candleAt.t, range) : `past ${range.label}`}`}
+                : `${formatSignedPercent(change)}  ${scrub !== null && candleAt ? timeLabel(candleAt.t, range) : `past ${range.label}`}`}
             </Text>
           </View>
           <View className="w-48">

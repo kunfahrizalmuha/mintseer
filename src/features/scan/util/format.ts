@@ -1,20 +1,12 @@
-// Number and text formatting for the scan screens. Rules come from DESIGN.md: units always shown,
-// explicit signs with a real minus, compact zeros for tiny prices.
+// Number and text formatting for the scan screens. Rules come from DESIGN.md: units always shown, explicit signs,
+// and only characters found on a keyboard: a plain hyphen for minus, and tiny prices written out in full.
 
-const MINUS = '−'
-const SUBSCRIPT_DIGITS = ['₀', '₁', '₂', '₃', '₄', '₅', '₆', '₇', '₈', '₉']
+const MINUS = '-'
 
 export function toNumber(value: string | number | null | undefined): number | null {
   if (value === null || value === undefined || value === '') return null
   const n = typeof value === 'number' ? value : Number(value)
   return Number.isFinite(n) ? n : null
-}
-
-function subscript(n: number): string {
-  return String(n)
-    .split('')
-    .map((digit) => SUBSCRIPT_DIGITS[Number(digit)] ?? digit)
-    .join('')
 }
 
 // Display currency. All data arrives in USD; values are converted once, at formatting time.
@@ -63,8 +55,8 @@ function toDisplay(usd: number) {
   return usd * display.perUsd
 }
 
-// $0.0₅1876 for tiny prices, $1.2345 under $10, $1,284.20 above (in the display currency).
-// `compact` keeps the short trader notation from four zeros on, for tight spots such as home screen widgets.
+// $0.000001876 for tiny prices, $1.2345 under $10, $1,284.20 above (in the display currency).
+// `compact` keeps three significant digits instead of four, for tight spots such as home screen widgets.
 export function formatPrice(valueUsd: number | null, options: { compact?: boolean } = {}): string {
   if (valueUsd === null) return 'No price'
   const s = display.symbol
@@ -73,15 +65,11 @@ export function formatPrice(valueUsd: number | null, options: { compact?: boolea
   if (value >= 10) return `${s}${value.toLocaleString('en-US', { maximumFractionDigits: 2, minimumFractionDigits: 2 })}`
   if (value >= 0.01)
     return `${s}${value.toLocaleString('en-US', { maximumFractionDigits: 4, minimumFractionDigits: 2 })}`
-  const exponent = Math.floor(Math.log10(value))
-  const zeros = -exponent - 1
-  const digits = Math.round(value * 10 ** (-exponent + 3))
-    .toString()
-    .slice(0, 4)
-  // Plain decimals read naturally ($0.00007302). The compact trader notation ($0.0 with a small 4) is kept only for
-  // prices so small that the zeros would no longer fit.
-  if (zeros < (options.compact ? 4 : 8)) return `${s}0.${'0'.repeat(zeros)}${digits}`
-  return `${s}0.0${subscript(zeros)}${digits}`
+  // Round to a few significant digits first, so 0.0099996 becomes 0.01 and not 0.001. Plain decimals read naturally
+  // ($0.00007302), even for the smallest prices.
+  const rounded = Number(value.toPrecision(options.compact ? 3 : 4))
+  const decimals = Math.min(20, -Math.floor(Math.log10(rounded)) + (options.compact ? 2 : 3))
+  return `${s}${rounded.toFixed(decimals).replace(/0+$/, '').replace(/\.$/, '')}`
 }
 
 // Summary money: $1.3M, $184K, $950 (in the display currency).

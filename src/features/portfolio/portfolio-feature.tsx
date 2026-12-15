@@ -12,6 +12,7 @@ import { type Href, useRouter } from 'expo-router'
 import { Skeleton } from 'heroui-native/skeleton'
 import { Fragment, useEffect, useState } from 'react'
 import { Alert, Pressable, RefreshControl, ScrollView, View } from 'react-native'
+import { requestPinWidget } from 'react-native-android-widget'
 import { formatUsd } from '@/features/scan/util/format'
 import { ScanUiAddress, ScanUiDivider } from '@/features/scan/ui/scan-ui-section'
 import { NUMERIC } from '@/features/scan/ui/scan-ui-tokens'
@@ -20,6 +21,8 @@ import { useTheme } from '@/features/shell/data-access/use-theme'
 import { FadeInItem, PressableScale } from '@/features/shell/ui/motion'
 
 import { WalletHealth } from './wallet-health'
+import { rememberPortfolio } from './data-access/portfolio-snapshot'
+import { PORTFOLIO_WIDGET, updatePortfolioWidget } from '@/features/watch/widget/widget-task-handler'
 import { useGetPrimarySkrDomain } from '@/features/wallet/data-access/use-get-primary-skr-domain'
 import { useHasSeekerGenesisToken } from '@/features/wallet/data-access/use-has-seeker-genesis-token'
 import { setSeekerVerified } from '@/features/watch/data-access/watchlist-store'
@@ -126,6 +129,13 @@ export function PortfolioFeature() {
     staleTime: 10_000,
   })
   // Read in the background once the balances are in, so opening History is instant.
+  // Every fresh read is kept for the Portfolio home-screen widget, and a placed widget is redrawn with it.
+  const label = profile?.label
+  useEffect(() => {
+    if (!portfolio.data || !address || !label) return
+    rememberPortfolio({ address, label }, portfolio.data)
+    void updatePortfolioWidget()
+  }, [portfolio.data, address, label])
   const history = useQuery({
     enabled: Boolean(address) && (tab === 'history' || portfolio.isSuccess),
     queryFn: () => fetchWalletActivity(address!),
@@ -200,7 +210,7 @@ export function PortfolioFeature() {
   }
 
   const hidden = settings.hideBalances
-  const mask = (text: string) => (hidden ? '••••' : text)
+  const mask = (text: string) => (hidden ? '****' : text)
 
   return (
     <ScrollView
@@ -252,7 +262,10 @@ export function PortfolioFeature() {
           accessibilityLabel={hidden ? 'Show balances' : 'Hide balances'}
           accessibilityRole="button"
           className="h-11 w-11 items-center justify-center rounded-full bg-surface"
-          onPress={() => updateSettings({ hideBalances: !hidden })}
+          onPress={() => {
+            updateSettings({ hideBalances: !hidden })
+            void updatePortfolioWidget()
+          }}
         >
           <Ionicons color={mutedColor} name={hidden ? 'eye-off-outline' : 'eye-outline'} size={20} />
         </Pressable>
@@ -315,6 +328,31 @@ export function PortfolioFeature() {
           />
         </View>
       </View>
+
+      <Pressable
+        accessibilityHint="Asks Android to place the Portfolio widget on your home screen"
+        accessibilityLabel="Add a home screen widget"
+        accessibilityRole="button"
+        android_ripple={{ color: '#80808026' }}
+        className="min-h-14 flex-row items-center gap-3 rounded-3xl bg-surface px-4 py-3"
+        onPress={async () => {
+          const pinned = await requestPinWidget({ widgetName: PORTFOLIO_WIDGET }).catch(() => false)
+          if (!pinned) {
+            Alert.alert('Add the widget yourself', 'Long-press your home screen, tap Widgets, then find Mintseer portfolio.')
+          }
+        }}
+      >
+        <View className="h-10 w-10 items-center justify-center rounded-full bg-brand/10">
+          <Ionicons color={tintColor} name="apps-outline" size={20} />
+        </View>
+        <View className="flex-1 gap-0.5">
+          <Text className="text-base font-medium text-foreground">Add a home screen widget</Text>
+          <Text className="text-sm leading-5 text-muted">
+            {"This wallet's value, today's move and profit, without opening the app."}
+          </Text>
+        </View>
+        <Ionicons color={mutedColor} name="add-circle-outline" size={22} />
+      </Pressable>
 
       <View accessibilityRole="tablist" className="flex-row rounded-full bg-surface p-1">
         {(['holdings', 'history'] as const).map((t) => (

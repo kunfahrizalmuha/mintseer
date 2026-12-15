@@ -2,6 +2,28 @@
 
 Every Mintseer release, newest first (dates in UTC). The newest APK is always on the [latest release](https://github.com/kunfahrizalmuha/mintseer/releases/latest), and the code of each version stays under its git tag (for example `v1.3.2`).
 
+## 1.5.4 (2026-12-15)
+
+A phone check of every screen, and the last of the track's five ideas:
+
+- **Portfolio widget.** A new home-screen widget shows the wallet from the Wallet tab: what it is worth, how much it
+  moved today, realized and unrealized profit, and the three biggest holdings with their logos. It reads the wallet
+  when placed and about every 30 minutes after that, and hides amounts when Hide balances is on. Add it from the new
+  **Add a home screen widget** row on the Wallet tab, or from the widget list. Ten widget designs in all.
+- **The tour opens by itself only once,** on the first start after install. It used to open on every start until
+  "Do not show again" was ticked; that box is gone. The ? button and Settings still open it any time.
+- **New tour recordings,** taken from this version: today's home screen, plain commas, wallets made in the app, Add
+  money, and a new step for Pay and Get paid (eight steps). The same recordings are in the README and on the website.
+- **Only keyboard characters.** Price changes no longer start with a triangle (the + or - sign and the color show the
+  direction), minus signs are a plain hyphen, the bullet before each "watch out" line is a drawn dot, and hidden
+  balances show `****`.
+- **Tiny prices written out in full:** $0.00001914 instead of $0.0 with a small 4 and 1914, in the app and on the
+  widgets. Rounding near a cent is fixed too ($0.0099996 shows as $0.01).
+- **Banners never cut a sentence.** On small screens or with large text the cards on the Scan home grow to fit their
+  text, all to the same height.
+- **No more empty grey circles.** A token whose logo is still loading, or never loads, shows its first letter on a
+  colored disc.
+
 ## 1.5.3 (2026-12-15)
 
 Fixes from an audit of every screen:

@@ -1,16 +1,15 @@
-import Ionicons from '@expo/vector-icons/Ionicons'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { FlatList, Image, type ImageSourcePropType, Pressable, useWindowDimensions, View } from 'react-native'
+import { FlatList, Image, type ImageSourcePropType, useWindowDimensions, View } from 'react-native'
 import { createMMKV } from 'react-native-mmkv'
 
 import { logEvent } from '@/features/settings/data-access/app-store'
-import { useTheme } from '@/features/shell/data-access/use-theme'
 import { ActionButton, CloseButton } from '@/features/shell/ui/action-button'
 import { Popup } from '@/features/shell/ui/sheet'
 import { Text } from '@/features/shell/ui/text'
 
-// The "how to use Mintseer" tour: a popup with seven slides, each a short screen recording of the real app. It opens
-// on launch until the user ticks "Do not show again", and any time from Settings or the ? button on the Scan home.
+// The "how to use Mintseer" tour: a popup with eight slides, each a short screen recording of the real app. It opens
+// by itself once, on the first start after install, and any time after that from Settings or the ? button on the
+// Scan home.
 
 type Slide = { key: string; title: string; body: string; gif: ImageSourcePropType }
 
@@ -46,10 +45,16 @@ const SLIDES: Slide[] = [
     title: 'X-ray any wallet',
   },
   {
-    body: 'Connect Phantom, Solflare or the Seeker wallet to buy, sell and send. No wallet yet? Mintseer shows you how to get one. Your keys stay in your wallet.',
+    body: 'Make a wallet right here, or connect Phantom, Solflare or the Seeker wallet. Then add money with a card or Google Pay, and buy, sell and send.',
     gif: require('./gifs/wallet.gif'),
     key: 'wallet',
-    title: 'Connect your wallet',
+    title: 'Your wallet',
+  },
+  {
+    body: 'Pay a shop by scanning its QR code or tapping its sticker, with any token you hold. Or tap Get paid, type a price in your own money and show the code. The shop receives USDC.',
+    gif: require('./gifs/pay.gif'),
+    key: 'pay',
+    title: 'Pay and get paid',
   },
   {
     body: 'Open Jupiter or Raydium in the Browser tab, pick Mintseer in the site\'s wallet list, and approve in your wallet. Fake sites get a red warning.',
@@ -60,7 +65,8 @@ const SLIDES: Slide[] = [
 ]
 
 const storage = createMMKV({ id: 'mintseer-ui' })
-const HIDDEN = 'tour:hidden'
+// Set once the tour has opened by itself (or was closed in an older version), so it never opens by itself again.
+const SEEN = 'tour:hidden'
 let open = false
 let autoShown = false
 const listeners = new Set<() => void>()
@@ -71,29 +77,11 @@ export function openTour() {
   emit()
 }
 
-function closeTour(hideNextTime: boolean, how: string) {
-  storage.set(HIDDEN, hideNextTime)
+function closeTour(how: string) {
+  storage.set(SEEN, true)
   open = false
-  logEvent('app', 'Closed the how-to tour', hideNextTime ? `${how}, do not show again` : how)
+  logEvent('app', 'Closed the how-to tour', how)
   emit()
-}
-
-function Checkbox({ checked, label, onChange }: { checked: boolean; label: string; onChange: (v: boolean) => void }) {
-  const { onAccentColor } = useTheme()
-  return (
-    <Pressable
-      accessibilityRole="checkbox"
-      accessibilityState={{ checked }}
-      className="min-h-11 flex-row items-center gap-3"
-      hitSlop={6}
-      onPress={() => onChange(!checked)}
-    >
-      <View className={`h-6 w-6 items-center justify-center rounded-md border-2 ${checked ? 'border-accent bg-accent' : 'border-muted'}`}>
-        {checked ? <Ionicons color={onAccentColor} name="checkmark" size={16} /> : null}
-      </View>
-      <Text className="text-sm text-foreground">{label}</Text>
-    </Pressable>
-  )
 }
 
 export function TourPopup() {
@@ -107,17 +95,20 @@ export function TourPopup() {
   )
   const list = useRef<FlatList<Slide>>(null)
   const [index, setIndex] = useState(0)
-  const [hide, setHide] = useState(() => storage.getBoolean(HIDDEN) ?? false)
   const width = Math.min(screen - 40, 420)
   const gifHeight = Math.min(340, Math.round(screenHeight * 0.38))
   const last = index === SLIDES.length - 1
 
-  // Opens by itself once per app start, unless the user asked not to see it again.
+  // Opens by itself only on the very first start. It is marked as seen right away, so closing the app mid-tour does
+  // not bring it back on the next start either.
   useEffect(() => {
     if (autoShown) return
     autoShown = true
-    if (!(storage.getBoolean(HIDDEN) ?? false)) {
-      const timer = setTimeout(openTour, 900)
+    if (storage.getBoolean(SEEN) === undefined) {
+      const timer = setTimeout(() => {
+        storage.set(SEEN, true)
+        openTour()
+      }, 900)
       return () => clearTimeout(timer)
     }
   }, [])
@@ -127,7 +118,7 @@ export function TourPopup() {
     setIndex(next)
   }
   const finish = (how: string) => {
-    closeTour(hide, how)
+    closeTour(how)
     setIndex(0)
   }
 
@@ -178,7 +169,7 @@ export function TourPopup() {
               <View className={`h-1.5 rounded-full ${i === index ? 'w-5 bg-foreground' : 'w-1.5 bg-surface-tertiary'}`} key={s.key} />
             ))}
           </View>
-          <Checkbox checked={hide} label="Do not show again" onChange={setHide} />
+          <Text className="text-center text-xs text-muted">Open this tour again any time from the ? button or Settings.</Text>
           <View className="flex-row gap-3">
             {last ? (
               <ActionButton className="flex-1" icon="arrow-back" label="Back" onPress={() => goTo(index - 1)} size="md" tone="soft" />

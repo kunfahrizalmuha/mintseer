@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import * as Clipboard from 'expo-clipboard'
 import { type Href, useRouter } from 'expo-router'
 import { Fragment, useState } from 'react'
-import { Pressable, ScrollView, View } from 'react-native'
+import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native'
 
 import { apiGet } from '@/features/api/api-client'
 import type { CgList, CgTokenAttributes } from '@/features/scan/data-access/coingecko-types'
@@ -111,6 +111,8 @@ function RecentRow({ onPress, scan }: { scan: RecentScan; onPress: () => void })
 export function ScanFeatureEntry() {
   const router = useRouter()
   const { mutedColor, tintColor } = useTheme()
+  // The full hint is cut off on narrow phones; the heading above already says to paste an address.
+  const narrow = useWindowDimensions().width < 400
   const recent = useRecentScans()
   const [picks, setPicks] = useState(pickExamples)
   const [trendSeed, setTrendSeed] = useState(() => Math.random())
@@ -206,7 +208,7 @@ export function ScanFeatureEntry() {
               if (error) setError(null)
             }}
             onSubmitEditing={() => submit()}
-            placeholder="Paste a token address"
+            placeholder={narrow ? 'Token address' : 'Paste a token address'}
             placeholderTextColor={mutedColor}
             returnKeyType="search"
             selectionColor={tintColor}

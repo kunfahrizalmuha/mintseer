@@ -266,7 +266,6 @@ function changeClass(change: number | null) {
 function ChangeText({ change, className = 'text-xs' }: { change: number | null; className?: string }) {
   return (
     <Text className={`${className} ${changeClass(change)}`} style={NUMERIC}>
-      {change !== null && change !== 0 ? (change > 0 ? '▲ ' : '▼ ') : ''}
       {formatSignedPercent(change)}
     </Text>
   )

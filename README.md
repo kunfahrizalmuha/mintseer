@@ -57,7 +57,8 @@ No account, no API key and no wallet are needed to see the checks. Works on a Se
 Android emulator.
 
 1. **Install.** Download [`Mintseer.apk`](https://github.com/kunfahrizalmuha/mintseer/releases/latest/download/Mintseer.apk)
-   and open it. Skip the short tour or read it (it comes back under Settings, How to use Mintseer).
+   and open it. Skip the short tour or read it. It opens by itself only on the first start, and comes back any time
+   from the ? button or Settings, How to use Mintseer.
 2. **Check a real token.** Paste this address on the Scan tab and tap **Check token**. Expect **Looks OK** (the
    data is live, so a verdict can change):
    ```
@@ -111,8 +112,8 @@ Every image below is a real screen from the app.
 
 | Home screen widgets | dApps in the browser | Connected sites |
 |:---:|:---:|:---:|
-| <img src="docs/screens/widgets.webp" width="230" alt="Token grid, biggest movers and token strip widgets on a home screen"> | <img src="docs/screens/browser-wallets.webp" width="230" alt="Raydium's wallet list inside Mintseer, with Mintseer listed"> | <img src="docs/screens/connected-apps.webp" width="230" alt="Connected apps showing which wallet Jupiter is connected with"> |
-| Nine designs, all with token logos | Pick Mintseer, approve in your wallet | Which wallet each site sees |
+| <img src="docs/screens/widgets.webp" width="230" alt="The Portfolio widget (wallet value, today's move, profit, biggest holdings) and the Watchlist widget on a home screen"> | <img src="docs/screens/browser-wallets.webp" width="230" alt="Raydium's wallet list inside Mintseer, with Mintseer listed"> | <img src="docs/screens/connected-apps.webp" width="230" alt="Connected apps showing which wallet Jupiter is connected with"> |
+| Ten designs, all with token logos | Pick Mintseer, approve in your wallet | Which wallet each site sees |
 
 | Your wallet | Tap to pay | Add money |
 |:---:|:---:|:---:|
@@ -126,7 +127,7 @@ Every image below is a real screen from the app.
 
 | How-to tour | No wallet yet? | Where links open |
 |:---:|:---:|:---:|
-| <img src="docs/screens/tour.webp" width="230" alt="The how-to tour popup with a screen recording, Skip, Next and Do not show again"> | <img src="docs/screens/wallet-help.webp" width="230" alt="A guide to install Phantom, Solflare or Backpack and create a wallet"> | <img src="docs/screens/link-chooser.webp" width="230" alt="A popup asking whether to open a link in the Mintseer browser or the phone's browser"> |
+| <img src="docs/screens/tour.webp" width="230" alt="The how-to tour popup with a screen recording, Skip and Next"> | <img src="docs/screens/wallet-help.webp" width="230" alt="A guide to install Phantom, Solflare or Backpack and create a wallet"> | <img src="docs/screens/link-chooser.webp" width="230" alt="A popup asking whether to open a link in the Mintseer browser or the phone's browser"> |
 | Seven steps with recordings | Install one and create it in 3 steps | Your choice, changeable in Settings |
 
 | Copy traders | Wallet X-ray | Watchlist widget |
@@ -158,13 +159,26 @@ apksigner verify --print-certs Mintseer.apk
 - **Camera:** scan a token QR code, a Solana Pay code or an explorer link and the check starts.
 - **Alerts in the background:** local notifications when the price moves, pool money drains, or minting or freezing
   is switched back on. Android runs the check about every 15 minutes at best; the system decides when.
-- **Home-screen widgets:** nine designs, all with token logos and most with a 24 hour sparkline and market cap, from a
-  slim one-token strip to a feed of the traders you follow.
+- **Home-screen widgets:** ten designs, all with token logos and most with a 24 hour sparkline and market cap, from a
+  slim one-token strip to a feed of the traders you follow, and a Portfolio widget with what your wallet is worth,
+  today's move and your realized and unrealized profit.
 - **Haptics:** the phone buzzes differently for a safe and a dangerous result.
 - **App shortcuts:** long-press the icon for Scan QR code, Watchlist or New tokens.
 - **Wallet in your pocket:** connect Phantom, Solflare or the Seeker wallet with Mobile Wallet Adapter and sign there.
 - **Tap to pay at a counter:** the shop's phone shows a QR code, or the shop puts the link on an NFC sticker; the
   customer's phone scans it or taps it, and Mintseer opens the payment.
+
+## The track's five suggested ideas, all built
+
+The Seeker Mobile Apps track lists five ideas to start from. Each one is in the app:
+
+| Suggested idea | Where it is in Mintseer |
+|---|---|
+| Price alerts that actually arrive | Watch: per-token alerts on price and market cap targets, moves and pool money, checked in the background and sent as phone notifications. A Buy button on the token report and Copy on a trader's trade open a swap in your wallet |
+| Scan before you buy | Scan: point the camera at a token QR code or paste an address; 19 checks in plain words (pool money, pool age, mint and freeze authority, big holders, buyers versus sellers), then Buy through your wallet |
+| Tap to pay with any token | Wallet, Pay and Get paid: the shop prices in its own money, the customer scans a QR code or taps an NFC sticker and pays with any token, and the shop receives USDC |
+| Home-screen portfolio widget | The Portfolio widget (new in 1.5.4): the wallet's value, today's move, realized and unrealized profit and the biggest holdings, kept current in the background. Nine more widgets show the tokens you watch |
+| Tokenized stocks in your pocket | Explore, Stocks: tokenized stocks, their value and trading, and their Solana tokens. Each token opens the full check, with its price and pool money, before you buy |
 
 ## Features
 
@@ -173,11 +187,11 @@ apksigner verify --print-certs Mintseer.apk
 | Scan | 19 checks with a risk score from 0 to 100, a verdict in plain words, the "assay strip" summary, an animated chart of price or market cap (1H to 90D, with volume, drag to read any point), recent trades and the most active traders, market stats, top holders, trading pools, links, and what changed since your last check. Every section can be hidden or shown, and the app remembers the choice |
 | Updates | When a new version is published, the home screen shows an update card with what's new, and the background check sends one notification per version |
 | Explore | Token search by name or symbol, "Hot right now" (most buyers in the last hour), trending and new Solana pools with quick risk flags and rank badges, top Solana coins, tokenized stocks (RWA) with their Solana tokens, and crypto news |
-| Watch | Background checks (Android runs them about every 15 minutes at best) re-read price, market cap, pool money and mint and freeze authority, and send local notifications. Each token has its own alert editor: price targets, market cap targets, a move alert (5 to 50%, up, down or both), regular price updates (every 15 minutes to daily) and a mute. Nine home-screen widget designs, all with token logos and most with a 24 hour sparkline (first six watched tokens) and market cap: watchlist, one token, token chart, token strip, biggest movers, token grid, risk check, ticker and traders you follow |
+| Watch | Background checks (Android runs them about every 15 minutes at best) re-read price, market cap, pool money and mint and freeze authority, and send local notifications. Each token has its own alert editor: price targets, market cap targets, a move alert (5 to 50%, up, down or both), regular price updates (every 15 minutes to daily) and a mute. Ten home-screen widget designs (Portfolio among them), all with token logos and most with a 24 hour sparkline (first six watched tokens) and market cap: watchlist, one token, token chart, token strip, biggest movers, token grid, risk check, ticker and traders you follow |
 | Copy traders | Follow any wallet, or pick one from the busiest traders in today's trending tokens. Background checks send an alert when a followed wallet buys or sells (filter by size and side), and each trade has a Copy button that opens a buy or sell of the same token; you choose the amount and approve it in your own wallet. Nothing is traded automatically |
 | Wallet X-ray | Pick one of your wallets or paste any address: total value, realized and unrealized profit, share of value in hard-to-sell tokens, holdings with logos and amounts, and recent activity (what was bought, sold, swapped, sent or received, and how much), read live from Solana. Follow or copy the wallet from there |
 | Shortcuts and links | The round shortcuts on the Scan home are yours to pick: add or remove any of 22 (Pay, Get paid, Add money, News, Stocks, Top, New, Swap, Send, Receive and more), up to 15 at a time. A token report has jump buttons to each of its parts. Website links ask once whether to open in the Mintseer browser (always a new tab) or the phone's browser, and the choice can be changed in Settings; social links open their own app. The browser warns when the phone's Android System WebView is too old to draw modern dApps correctly |
-| First run | A seven-step "how to use" tour with screen recordings of the app (skip, close, "Do not show again"; reopen it from the ? button or Settings). The Try one row shows a new mix of real tokens every time, including live trending ones. With no wallet app on the phone, connecting opens a guide to install Phantom, Solflare or Backpack and create a wallet |
+| First run | An eight-step "how to use" tour with screen recordings of the app (skip or close it). It opens by itself only on the first start; reopen it from the ? button or Settings. The Try one row shows a new mix of real tokens every time, including live trending ones. With no wallet app on the phone, connecting opens a guide to install Phantom, Solflare or Backpack and create a wallet |
 | Wallet | Create or import wallets on the phone, as many as you like (12 recovery words, the phone's lock on every payment), or connect a wallet app; several wallets (made in Mintseer, connected or watch-only), total value in any currency, holdings with logos, token amounts and value read live from Solana (a swap shows up the moment it confirms), history in plain words with logos ("Bought PUNCH, 73.23 PUNCH for 0.004 SOL on Jupiter"): buys, sells and token-to-token swaps are read from the wallet's own balance changes, so they show up whatever exchange or router ran them (Jupiter, DFlow, Meteora DLMM, Raydium, Orca, PumpSwap, Pump.fun and others), and zero-value transfers and unrequested NFTs are flagged as likely spam; Add money (exchange steps, QR, card or bank through a licensed partner), receive (QR), send SOL, swap, Wallet X-ray of any address |
 | Trade | Buy and sell any token through Jupiter, signed in your wallet with Mobile Wallet Adapter |
 | Tap to pay | **Get paid:** type a price in your own currency (any currency CoinGecko prices); Mintseer turns it into USDC at CoinGecko's rate, shows a Solana Pay QR code and watches Solana until the money lands, then shows Paid. A counter QR or NFC sticker without an amount lets the customer type it. **Pay:** scan the shop's QR, tap its NFC sticker or open its link, pick any token you hold (tokens with too little money in their pools are not offered) and approve once in your wallet; the shop receives exactly the USDC it asked for. Payments over 10,000 USDC and frozen USDC accounts are refused before the wallet opens |

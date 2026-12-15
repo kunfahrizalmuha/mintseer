@@ -119,7 +119,7 @@ export function ScanUiTrades({ facts }: { facts: TokenFacts }) {
     <ScanUiSection
       collapseKey="trades"
       icon="swap-vertical-outline"
-      note={`Last ${formatCount(trades.count)} trades: ${trades.buyCount} buys and ${trades.sellCount} sells.`}
+      note={`Last ${formatCount(trades.count)} trades: ${trades.buyCount} ${trades.buyCount === 1 ? 'buy' : 'buys'} and ${trades.sellCount} ${trades.sellCount === 1 ? 'sell' : 'sells'}.`}
       title="Recent trades"
     >
       <View className="gap-2 px-4 pb-2 pt-4">
