@@ -30,6 +30,7 @@ import {
   waitForConfirmation,
 } from '@/features/trade/data-access/swap'
 import { fetchWalletHoldings, type Holding, refreshWalletViews } from '@/features/wallet/data-access/wallet-chain'
+import { approveIn, isLocalWallet } from '@/features/wallet/data-access/local-wallet'
 import { connectOnce, signAndSendWithWallet, useSigningWallet } from '@/features/wallet/data-access/wallet-session'
 
 import {
@@ -269,7 +270,7 @@ function PayRequestScreen({ onClear, request }: { request: PayRequest; onClear: 
     const go = await new Promise<boolean>((resolve) =>
       Alert.alert(
         `Pay ${shopName}?`,
-        `${amountWords} to ${shortAddress(request.recipient)}. You pay ${costWords}. Your wallet app shows the transaction before anything is sent.`,
+        `${amountWords} to ${shortAddress(request.recipient)}. You pay ${costWords}. ${isLocalWallet(signer.address) ? 'You approve it with your phone lock' : 'Your wallet app shows the transaction'} before anything is sent.`,
         [
           { onPress: () => resolve(false), style: 'cancel', text: 'Cancel' },
           { onPress: () => resolve(true), text: 'Pay' },
@@ -321,7 +322,7 @@ function PayRequestScreen({ onClear, request }: { request: PayRequest; onClear: 
 
     const build = async (owner: string): Promise<Transaction> => {
       const source = await check(owner)
-      setNote({ text: 'Building the payment. Approve it in your wallet app.', tone: 'info' })
+      setNote({ text: `Building the payment. Approve it ${approveIn(signer.address)}.`, tone: 'info' })
       if (payingUsdc) {
         return buildUsdcPayment({
           destination: destination.data!.account,

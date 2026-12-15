@@ -725,7 +725,7 @@ export function BrowserFeature() {
             <Ionicons color={tintColor} name="wallet-outline" size={22} />
             <Text className="flex-1 text-sm leading-5 text-foreground">
               To connect, pick <Text className="text-sm font-semibold text-foreground">Mintseer</Text> in this site&apos;s
-              wallet list. Your wallet app approves every request.
+              wallet list. You approve every request in your wallet app, or with your phone&apos;s lock for a wallet made in Mintseer.
             </Text>
             <Pressable
               accessibilityRole="button"

@@ -170,7 +170,7 @@ export function XrayFeature({ address }: { address: string }) {
               {mine ? mine.label : 'Wallet X-ray'}
             </Text>
             <Text className="text-sm text-muted">
-              {mine ? (address === active ? 'Your wallet, in use now' : mine.kind === 'connected' ? 'Your connected wallet' : 'A wallet you follow') : 'Someone else\'s wallet'}
+              {mine ? (address === active ? 'Your wallet, in use now' : mine.kind === 'connected' || mine.kind === 'local' ? 'Your own wallet' : 'A wallet you follow') : 'Someone else\'s wallet'}
             </Text>
           </View>
         </View>

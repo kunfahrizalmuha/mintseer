@@ -26,6 +26,9 @@ export function makeEnv(vars: Record<string, string | undefined>): Env {
     APP_LATEST_JSON: vars.APP_LATEST_JSON,
     COINGECKO_API_KEY: vars.COINGECKO_API_KEY ?? '',
     JUPITER_API_KEY: vars.JUPITER_API_KEY,
+    MOONPAY_PUBLISHABLE_KEY: vars.MOONPAY_PUBLISHABLE_KEY,
+    MOONPAY_SECRET_KEY: vars.MOONPAY_SECRET_KEY,
+    RAMP_HOST_API_KEY: vars.RAMP_HOST_API_KEY,
     SOLANA_RPC_URL: vars.SOLANA_RPC_URL,
     RATE_LIMITER: rateLimiter,
   } as unknown as Env

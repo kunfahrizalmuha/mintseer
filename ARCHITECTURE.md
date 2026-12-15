@@ -17,7 +17,8 @@ releases are served by GitHub.
 ## 1. The whole system
 
 The phone talks to one small proxy that holds the CoinGecko key, straight to Solana when it can, and to the
-person's own wallet app for every signature. Mintseer never holds a key.
+person's own wallet app for every signature, or, for a wallet created in Mintseer, signs on the phone after the
+phone's lock with a key that never leaves it.
 
 ```mermaid
 flowchart TB

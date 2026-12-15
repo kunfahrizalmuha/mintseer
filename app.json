@@ -7,11 +7,15 @@
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
-      "blockedPermissions": ["android.permission.SYSTEM_ALERT_WINDOW"],
+      "blockedPermissions": [
+        "android.permission.SYSTEM_ALERT_WINDOW"
+      ],
       "package": "com.mintseer.app",
       "predictiveBackGestureEnabled": false,
-      "versionCode": 16,
-      "permissions": ["android.permission.NFC"],
+      "versionCode": 17,
+      "permissions": [
+        "android.permission.NFC"
+      ],
       "intentFilters": [
         {
           "action": "VIEW",
@@ -20,7 +24,10 @@
               "scheme": "solana"
             }
           ],
-          "category": ["BROWSABLE", "DEFAULT"]
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ]
         }
       ]
     },
@@ -216,7 +223,8 @@
         }
       ],
       "./plugins/with-release-signing",
-      "./plugins/with-nfc-pay-intent"
+      "./plugins/with-nfc-pay-intent",
+      "expo-secure-store"
     ],
     "scheme": "mintseer",
     "slug": "mintseer",
@@ -225,6 +233,6 @@
       "favicon": "./assets/images/favicon.png",
       "output": "static"
     },
-    "version": "1.4.0"
+    "version": "1.5.0"
   }
 }

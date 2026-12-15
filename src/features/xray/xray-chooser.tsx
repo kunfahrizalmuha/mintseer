@@ -118,7 +118,7 @@ export function XrayChooser() {
               <WalletRow
                 address={p.address}
                 first={index === 0}
-                hint={p.address === active ? 'This wallet, in use now' : p.kind === 'connected' ? 'Connected wallet' : 'Watch-only'}
+                hint={p.address === active ? 'This wallet, in use now' : p.kind === 'connected' ? 'Connected wallet' : p.kind === 'local' ? 'On this phone' : 'Watch-only'}
                 key={p.address}
                 label={p.label}
                 onPress={() => go(p.address)}

@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mintseer: your Solana tokens, watched from your pocket</title>
-<meta name="description" content="Mintseer is a free, open-source Android app made for the Solana Seeker. Scan a token's QR code with the camera for a verdict in plain words, then let it keep watch in the background with alerts and home-screen widgets. Your own wallet signs everything; Mintseer never holds your money or keys.">
+<meta name="description" content="Mintseer is a free, open-source Android app made for the Solana Seeker. Scan a token's QR code with the camera for a verdict in plain words, then let it keep watch in the background with alerts and home-screen widgets. Sign with your own wallet app, or create a wallet in Mintseer with the key kept on your phone.">
 <meta name="theme-color" content="#0B0C0F">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Mintseer: your Solana tokens, watched from your pocket">
@@ -328,7 +328,7 @@ footer { border-top: 1px solid #16181D; padding-block: 48px 64px; color: var(--s
         <div class="wrap hero">
           <div>
             <h1>Your Solana tokens, watched from your pocket.</h1>
-            <p class="lede">A free Android app, made for the <strong>Solana Seeker</strong> phone and working on any Android phone. Scan a token's QR code or paste its address for a verdict in plain words, then let Mintseer <strong>keep watch in the background</strong> with alerts and home-screen widgets. Your own wallet signs everything; Mintseer never holds your money or your keys.</p>
+            <p class="lede">A free Android app, made for the <strong>Solana Seeker</strong> phone and working on any Android phone. Scan a token's QR code or paste its address for a verdict in plain words, then let Mintseer <strong>keep watch in the background</strong> with alerts and home-screen widgets. Sign with your own wallet app, or create a wallet right in Mintseer: <strong>the key stays on your phone</strong>.</p>
             <div class="actions">
             <a class="btn btn-primary" href="https://github.com/kunfahrizalmuha/mintseer/releases/latest/download/Mintseer.apk"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>Download for Android</a>
             <a class="btn btn-raised" href="#demo"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>Watch the demo</a>
@@ -338,7 +338,7 @@ footer { border-top: 1px solid #16181D; padding-block: 48px 64px; color: var(--s
             <li>Free, no account</li>
             <li>Android 7 or newer</li>
             <li>94 MB</li>
-            <li>Version 1.4.0</li>
+            <li>Version 1.5.0</li>
           </ul>
           </div>
           <img class="phone" src="screens/report.webp" width="540" height="1133" fetchpriority="high" alt="Mintseer's check of Jupiter: Looks OK, low risk, score 15 of 100, with jump buttons and a price chart.">
@@ -399,8 +399,8 @@ footer { border-top: 1px solid #16181D; padding-block: 48px 64px; color: var(--s
       <li class="slide" id="slide-6" aria-label="6 of 6">
         <div class="wrap hero">
           <div>
-            <p class="slide-title">Your keys never touch Mintseer.</p>
-            <p class="lede">Every payment and signature is approved in your own wallet app. Before it opens, Mintseer checks the swap and the address, and Connected apps shows <strong>which wallet each site uses</strong>.</p>
+            <p class="slide-title">Your keys never leave your phone.</p>
+            <p class="lede">Every payment is approved in your own wallet app, or with your phone's lock for a wallet made in Mintseer. Before that, Mintseer checks the swap and the address, and Connected apps shows <strong>which wallet each site uses</strong>.</p>
             <div class="actions">
             <a class="btn btn-primary" href="#security">Read the security notes</a>
             <a class="btn btn-raised" href="https://github.com/kunfahrizalmuha/mintseer/blob/main/SECURITY.md">Report a problem</a>
@@ -621,17 +621,17 @@ footer { border-top: 1px solid #16181D; padding-block: 48px 64px; color: var(--s
   <section id="security" aria-labelledby="security-title">
     <div class="wrap">
       <div class="intro">
-        <h2 id="security-title">Your keys never touch Mintseer</h2>
-        <p>Mintseer reads public data and asks your wallet for signatures. It has no field for a recovery phrase or a private key, and no account to sign up for.</p>
+        <h2 id="security-title">Your keys never leave your phone</h2>
+        <p>Mintseer reads public data. A wallet app you connect signs in its own app. A wallet you create in Mintseer keeps its key on your phone, encrypted by Android, and signs only after your phone's lock. There is no account to sign up for.</p>
       </div>
       <div class="trust">
         <div class="item">
-          <h3>Nothing moves without your wallet</h3>
-          <p>Swaps, transfers and website requests open your own wallet app (Phantom, Solflare or the Seeker's Seed Vault) through Solana's Mobile Wallet Adapter. You approve or reject each one there.</p>
+          <h3>Nothing moves without your approval</h3>
+          <p>Swaps, transfers and website requests open your own wallet app (Phantom, Solflare or the Seeker's Seed Vault) through Solana's Mobile Wallet Adapter, or ask for your phone's lock for a wallet made in Mintseer. For a website, Mintseer first shows what the request would do to your SOL and tokens.</p>
         </div>
         <div class="item">
-          <h3>No secret keys in the app</h3>
-          <p>Market data comes through Mintseer's own small server, which holds the CoinGecko key. It answers only a fixed list of requests, and the only things it passes on are swaps built by Jupiter and transactions your wallet already signed.</p>
+          <h3>No server keys in the app</h3>
+          <p>Market data comes through Mintseer's own small server, which holds the CoinGecko key. Your wallet's key is never sent to it. It answers only a fixed list of requests, and the only things it passes on are swaps built by Jupiter and transactions your wallet already signed.</p>
         </div>
         <div class="item">
           <h3>No tracking</h3>
@@ -688,15 +688,15 @@ footer { border-top: 1px solid #16181D; padding-block: 48px 64px; color: var(--s
         </details>
         <details>
           <summary>Do I need a crypto wallet?<svg class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
-          <p>Not to check, explore or watch tokens. You need a Solana wallet app only to buy, sell or send. If your phone has none, Mintseer shows you how to install Phantom, Solflare or Backpack and create a wallet.</p>
+          <p>Not to check, explore or watch tokens. To buy, sell, pay or send, tap Create a new wallet on the Wallet tab: Mintseer makes one on your phone in a minute, with 12 recovery words to write on paper. You can also connect Phantom, Solflare or the Seeker's Seed Vault.</p>
         </details>
         <details>
           <summary>Can Mintseer take my money?<svg class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
-          <p>No. Mintseer never holds your keys or your funds. Every swap or transfer opens your own wallet app, which shows what will happen, and nothing moves until you approve it there.</p>
+          <p>No. Your coins are on Solana, not with Mintseer. A connected wallet app shows every swap or transfer and nothing moves until you approve it there. A wallet made in Mintseer keeps its key only on your phone, and every payment needs your phone's lock. Mintseer's server never sees a key.</p>
         </details>
         <details>
           <summary>Why is it not on Google Play, and is it safe to install?<svg class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
-          <p>Mintseer is published on GitHub for now, so Android asks you once to allow your browser to install it. Every release is built from the public code and signed with the same Mintseer key; Android only accepts an update signed with that key. Mintseer never asks for a password, a recovery phrase or a private key. Any app or site that asks for your recovery phrase is a scam.</p>
+          <p>Mintseer is published on GitHub for now, so Android asks you once to allow your browser to install it. Every release is built from the public code and signed with the same Mintseer key; Android only accepts an update signed with that key. Mintseer never asks for a password, and only takes recovery words when you choose Import wallet yourself; they stay on the phone. Any site, chat or person that asks for your recovery words is a scam.</p>
         </details>
         <details>
           <summary>Does "Looks OK" mean I should buy?<svg class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>

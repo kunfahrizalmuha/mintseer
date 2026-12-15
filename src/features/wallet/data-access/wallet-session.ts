@@ -1,9 +1,11 @@
 import { getAddressCodec, getBase58Decoder, getBase64Encoder, type Address, type Transaction } from '@solana/kit'
 import { transact, type KitMobileWallet, type useMobileWallet, type WalletAuthorization } from '@wallet-ui/react-native-kit'
 
-import { logEvent, upsertProfile, useProfiles } from '@/features/settings/data-access/app-store'
+import { logEvent, profilesStore, upsertProfile, useProfiles } from '@/features/settings/data-access/app-store'
 import { showWalletHelp } from '@/features/wallet-help/wallet-help'
 import { describeError, PlainError } from '@/features/shell/data-access/friendly-error'
+
+import { addressBase64, isLocalWallet, signMessagesLocally, signTransactionsLocally } from './local-wallet'
 
 // Every signature Mintseer asks for goes through here, in a single trip to the wallet app:
 // 1. authorize with the saved connection read fresh from the store (a stale copy makes the wallet ask twice),
@@ -99,11 +101,20 @@ export async function withWallet<T>(
   }
 }
 
+// A wallet created in Mintseer signs on the phone; any other goes to the wallet app.
+function localAccount(address: string): Account {
+  const profile = profilesStore.get().items.find((p) => p.address === address)
+  return { address: address as Address, addressBase64: addressBase64(address), label: profile?.label ?? 'Mintseer wallet' } as Account
+}
+
 export function signWithWallet<T extends Transaction>(
   wallet: MobileWallet,
   transactions: T[],
   preferred?: string | null,
 ): Promise<T[]> {
+  if (preferred && isLocalWallet(preferred)) {
+    return signTransactionsLocally(preferred, transactions, localAccount(preferred).label)
+  }
   return withWallet(wallet, (session) => session.signTransactions({ transactions }), preferred)
 }
 
@@ -112,6 +123,10 @@ export function signMessagesWithWallet(
   messages: Uint8Array[],
   preferred?: string | null,
 ): Promise<{ signed: Uint8Array[]; account: Account }> {
+  if (preferred && isLocalWallet(preferred)) {
+    const account = localAccount(preferred)
+    return signMessagesLocally(preferred, messages, account.label).then((signed) => ({ account, signed }))
+  }
   return withWallet(
     wallet,
     async (session, account) => ({
@@ -140,6 +155,11 @@ export async function signAndSendWithWallet(
   prepare: (account: Account) => Promise<Transaction>,
   options: { signAs?: string | null; walletMaySend: boolean; sendSigned: (signed: Transaction) => Promise<string> },
 ): Promise<{ signature: string; sentBy: 'wallet' | 'mintseer' }> {
+  if (options.signAs && isLocalWallet(options.signAs)) {
+    const account = localAccount(options.signAs)
+    const [signed] = await signTransactionsLocally(options.signAs, [await prepare(account)], account.label)
+    return { sentBy: 'mintseer', signature: await options.sendSigned(signed) }
+  }
   const result = await withWallet(
     wallet,
     async (session, account): Promise<{ signature: string } | { signed: Transaction }> => {
@@ -182,6 +202,8 @@ export function useSigningWallet(wallet: MobileWallet) {
   const { active, items } = useProfiles()
   const shown = items.find((p) => p.address === active) ?? items[0]
   const approved = (wallet.accounts ?? []).map((a) => a.address as string)
+  // A wallet created in Mintseer can always sign: its key is on this phone.
+  if (shown && shown.kind === 'local') return { address: shown.address, differs: false, label: shown.label, shown }
   const shownCanSign = Boolean(shown && shown.kind === 'connected' && approved.includes(shown.address))
   const address = shownCanSign ? shown!.address : (wallet.account?.address ?? null)
   const label = shownCanSign ? shown!.label : (wallet.account?.label ?? null)

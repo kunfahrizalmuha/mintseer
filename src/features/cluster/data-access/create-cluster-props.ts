@@ -17,3 +17,9 @@ export function createClusterProps(): ClusterProviderConfig {
   })
   return { store }
 }
+
+// The network picked in the app, for code outside React (the browser's wallet bridge).
+export function selectedClusterId(): string {
+  const saved = createMmkvCache<{ clusterId?: string }>({ storage, storageKey: APP_CLUSTER_STORAGE_KEY }).get()
+  return saved?.clusterId ?? 'solana:mainnet'
+}

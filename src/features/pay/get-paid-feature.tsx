@@ -18,6 +18,7 @@ import { IconButton } from '@/features/shell/ui/icon-button'
 import { Text, TextInput } from '@/features/shell/ui/text'
 import { sendSignedTransaction, waitForConfirmation } from '@/features/trade/data-access/swap'
 import { refreshWalletViews } from '@/features/wallet/data-access/wallet-chain'
+import { approveIn } from '@/features/wallet/data-access/local-wallet'
 import { signAndSendWithWallet, useSigningWallet } from '@/features/wallet/data-access/wallet-session'
 
 import {
@@ -165,7 +166,7 @@ export function GetPaidFeature() {
 
   const openAccount = async () => {
     setBusy(true)
-    setNote({ text: 'Approve opening your USDC account in your wallet app.', tone: 'info' })
+    setNote({ text: `Approve opening your USDC account ${approveIn(profile.address)}.`, tone: 'info' })
     try {
       const { signature } = await signAndSendWithWallet(wallet, () => buildOpenUsdcAccount(profile.address), {
         sendSigned: (signed) => sendSignedTransaction(signed),

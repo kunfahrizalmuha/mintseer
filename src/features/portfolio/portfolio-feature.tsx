@@ -141,10 +141,16 @@ export function PortfolioFeature() {
             Your wallets
           </Text>
           <Text className="text-base leading-6 text-muted">
-            Connect a wallet to trade and send, or add any address to follow it. Your keys stay in your wallet app or
-            the Seeker Seed Vault; Mintseer never stores them.
+            Make a new wallet right here, connect the one you use (Seeker Seed Vault, Phantom, Solflare), or add any
+            address to follow it.
           </Text>
         </View>
+        <PillButton
+          icon="add-circle"
+          label="Create a new wallet"
+          onPress={() => router.push('/wallet/create' as Href)}
+          tone="brand"
+        />
         <PillButton
           onPress={async () => {
             try {
@@ -161,8 +167,8 @@ export function PortfolioFeature() {
             }
           }}
           icon="wallet"
-          label="Connect wallet"
-          tone="brand"
+          label="Connect a wallet app"
+          tone="soft"
         />
         <PillButton
           iconRight="arrow-forward"
@@ -235,7 +241,9 @@ export function PortfolioFeature() {
                 ? wallet.account?.address === profile.address
                   ? 'Connected'
                   : 'Reconnect to sign'
-                : 'Watch only'}
+                : profile.kind === 'local'
+                  ? 'On this phone'
+                  : 'Watch only'}
               {items.length > 1 ? `, ${items.length} wallets` : ''}
             </Text>
           </View>
@@ -266,11 +274,15 @@ export function PortfolioFeature() {
         <ScanUiAddress address={profile.address} align="center" label="Copy wallet address" />
         <SeekerBadges
           address={profile.address}
-          owned={profile.kind === 'connected' && (wallet.accounts ?? []).some((a) => a.address === profile.address)}
+          owned={
+            profile.kind === 'local' ||
+            (profile.kind === 'connected' && (wallet.accounts ?? []).some((a) => a.address === profile.address))
+          }
         />
       </View>
 
       <View className="flex-row">
+        <ActionButton href={'/wallet/deposit' as Href} icon="add" label="Add money" />
         <ActionButton href={'/wallet/receive' as Href} icon="qr-code-outline" label="Receive" />
         <ActionButton href={'/wallet/send' as Href} icon="paper-plane-outline" label="Send" />
         <ActionButton href={'/trade/select' as Href} icon="swap-horizontal-outline" label="Swap" />
@@ -374,9 +386,12 @@ export function PortfolioFeature() {
             </View>
           </View>
         ) : (
-          <View className="gap-2 rounded-3xl bg-surface p-4">
+          <View className="gap-3 rounded-3xl bg-surface p-4">
             <Text className="text-base font-semibold text-foreground">No tokens in this wallet yet</Text>
-            <Text className="text-sm leading-5 text-muted">Tap Receive to see your address and QR code.</Text>
+            <Text className="text-sm leading-5 text-muted">
+              Move money in from an exchange app or another wallet. It takes a few minutes.
+            </Text>
+            <PillButton icon="add" label="Add money" onPress={() => router.push('/wallet/deposit' as Href)} tone="soft" />
           </View>
         )
       ) : history.isPending ? (

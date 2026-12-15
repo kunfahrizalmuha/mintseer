@@ -16,6 +16,7 @@ import { MONO, NUMERIC } from '@/features/scan/ui/scan-ui-tokens'
 import { logEvent } from '@/features/settings/data-access/app-store'
 import { describeError, errorForLog, friendlyError, PlainError } from '@/features/shell/data-access/friendly-error'
 import { refreshWalletViews } from '@/features/wallet/data-access/wallet-chain'
+import { approveIn } from '@/features/wallet/data-access/local-wallet'
 import { signAndSendWithWallet, useSigningWallet } from '@/features/wallet/data-access/wallet-session'
 import { useTheme } from '@/features/shell/data-access/use-theme'
 import { TokenLogo } from '@/features/shell/ui/token-logo'
@@ -138,7 +139,7 @@ export function TradeFeature({ initialSide = 'buy', mint }: { mint: string; init
     const check = async (owner: string) => {
       const problem = await swapProblem({ amount: paying, mint, owner, side, symbol: t.symbol })
       if (problem) throw new PlainError(problem)
-      setStatus({ text: 'Building the swap. Approve it in your wallet app.', tone: 'info' })
+      setStatus({ text: `Building the swap. Approve it ${approveIn(signer.address)}.`, tone: 'info' })
     }
     try {
       // The swap is built from a quote fetched right now, not the one on screen (which can be 15 seconds old): on a

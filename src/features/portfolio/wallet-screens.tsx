@@ -15,6 +15,7 @@ import { useMobileWallet } from '@wallet-ui/react-native-kit'
 import * as Clipboard from 'expo-clipboard'
 import * as Haptics from 'expo-haptics'
 import { Button } from 'heroui-native/button'
+import { type Href, useRouter } from 'expo-router'
 import { Fragment, useState } from 'react'
 import { Alert, Pressable, ScrollView, Share, View } from 'react-native'
 import QRCode from 'react-native-qrcode-svg'
@@ -48,6 +49,7 @@ import {
   signAndSendWithWallet,
   useSigningWallet,
 } from '@/features/wallet/data-access/wallet-session'
+import { approveIn, forgetLocalWallet } from '@/features/wallet/data-access/local-wallet'
 import { IconButton } from '@/features/shell/ui/icon-button'
 import { Text, TextInput } from '@/features/shell/ui/text'
 
@@ -64,7 +66,26 @@ function Note({ text, tone }: { text: string; tone: 'ok' | 'error' | 'info' }) {
 
 // ---------- Profiles: switch, add watch-only, connect another, remove ----------
 
+const KIND_LABEL = { connected: 'Connected wallet', local: 'On this phone', watch: 'Watch only' } as const
+
+// Removing a wallet whose key is on this phone deletes the key. Without the recovery words it is gone for good, so
+// this asks first and says so.
+function confirmRemoveLocal(label: string): Promise<boolean> {
+  return new Promise((resolve) =>
+    Alert.alert(
+      `Remove ${label}?`,
+      'This deletes its key from this phone. Only your recovery words can bring it back, so check you have them on paper first. Coins in it stay on Solana.',
+      [
+        { onPress: () => resolve(false), style: 'cancel', text: 'Keep it' },
+        { onPress: () => resolve(true), style: 'destructive', text: 'Remove' },
+      ],
+      { cancelable: true, onDismiss: () => resolve(false) },
+    ),
+  )
+}
+
 export function ProfilesScreen() {
+  const router = useRouter()
   const wallet = useMobileWallet()
   const { active, items } = useProfiles()
   const { mutedColor, tintColor } = useTheme()
@@ -107,7 +128,7 @@ export function ProfilesScreen() {
       keyboardShouldPersistTaps="handled"
     >
       <ScanUiSection
-        note="Tap a wallet to make it the one you see. Connected wallets can sign; watch-only wallets can only be viewed."
+        note="Tap a wallet to make it the one you see. Wallets on this phone and connected wallets can pay and send; watch-only wallets can only be viewed."
         title="Wallets"
       >
         {items.length ? (
@@ -131,14 +152,28 @@ export function ProfilesScreen() {
                 <View className="flex-1">
                   <Text className="text-base font-semibold text-foreground">{p.label}</Text>
                   <Text className="text-xs text-muted" style={MONO}>
-                    {shortAddress(p.address)} · {p.kind === 'connected' ? 'Connected wallet' : 'Watch only'}
+                    {shortAddress(p.address)} · {KIND_LABEL[p.kind]}
                   </Text>
                 </View>
+                {p.kind === 'local' ? (
+                  <Pressable
+                    accessibilityLabel={`Recovery words of ${p.label}`}
+                    accessibilityRole="button"
+                    className="h-12 w-12 items-center justify-center"
+                    onPress={() => router.push(`/wallet/backup?address=${p.address}` as Href)}
+                  >
+                    <Ionicons color={mutedColor} name="key-outline" size={20} />
+                  </Pressable>
+                ) : null}
                 <Pressable
                   accessibilityLabel={`Remove ${p.label}`}
                   accessibilityRole="button"
                   className="h-12 w-12 items-center justify-center"
-                  onPress={() => {
+                  onPress={async () => {
+                    if (p.kind === 'local') {
+                      if (!(await confirmRemoveLocal(p.label))) return
+                      await forgetLocalWallet(p.address)
+                    }
                     removeProfile(p.address)
                     logEvent('wallet', 'Wallet removed', p.label)
                   }}
@@ -154,6 +189,29 @@ export function ProfilesScreen() {
       </ScanUiSection>
 
       <View className="gap-3">
+        <Text className="text-[19px] font-semibold text-foreground">New wallet on this phone</Text>
+        <Text className="text-sm leading-5 text-muted">
+          Make a Solana wallet right here, no other app needed. Create as many as you like, or bring one in with its
+          recovery words.
+        </Text>
+        <View className="flex-row gap-3">
+          <IconButton
+            className="flex-1"
+            icon="add-circle-outline"
+            label="Create"
+            onPress={() => router.push('/wallet/create' as Href)}
+          />
+          <IconButton
+            className="flex-1"
+            icon="download-outline"
+            label="Import"
+            onPress={() => router.push('/wallet/import' as Href)}
+            variant="secondary"
+          />
+        </View>
+      </View>
+
+      <View className="gap-3">
         <Text className="text-[19px] font-semibold text-foreground">Connect a wallet</Text>
         <Text className="text-sm leading-5 text-muted">
           Opens Phantom, Solflare, the Seeker wallet or any Mobile Wallet Adapter wallet. Each connected wallet keeps
@@ -165,16 +223,19 @@ export function ProfilesScreen() {
         {connectNote ? <Note text={connectNote.text} tone={connectNote.tone} /> : null}
       </View>
 
-      {/* People look for "export private key" here. Mintseer never has it, so it says where it lives instead. */}
+      {/* People look for "export private key" here. It says where each kind of wallet keeps it. */}
       <View className="gap-2 rounded-3xl bg-surface p-4">
         <View className="flex-row items-center gap-2">
           <Ionicons color={tintColor} name="key-outline" size={18} />
           <Text className="text-base font-semibold text-foreground">Private key and recovery phrase</Text>
         </View>
         <Text className="text-sm leading-5 text-muted">
-          Only your wallet app has them. Mintseer never sees your keys, so it cannot show or export them. To back up
-          a wallet, open your wallet app: in Phantom, Settings, then your account, then Show Private Key or Show
-          Recovery Phrase.
+          Wallets made in Mintseer: tap the key next to the wallet above to see its recovery words, after your
+          phone&apos;s lock. They stay on this phone, encrypted, and are never sent anywhere.
+        </Text>
+        <Text className="text-sm leading-5 text-muted">
+          Connected wallets: only your wallet app has the keys, so Mintseer cannot show them. In Phantom, open
+          Settings, then your account, then Show Recovery Phrase.
         </Text>
         <Text className="text-sm leading-5 text-fail">
           Never paste them into a website, a chat or another app. Anyone who has them can take everything in the
@@ -245,10 +306,13 @@ export function ReceiveScreen() {
       logEvent('transfer', 'Devnet SOL requested', '1 SOL')
       setNote({ text: '1 devnet SOL is on its way. It has no real value.', tone: 'ok' })
     } catch {
+      // Solana closed the faucet to apps; test SOL now comes from its website, which asks for the address.
+      await Clipboard.setStringAsync(profile.address)
       setNote({
-        text: 'The devnet faucet is busy or rate limited. Try faucet.solana.com in the browser tab.',
-        tone: 'error',
+        text: 'The faucet now works only on its website. Your address is copied: paste it on faucet.solana.com, pick Devnet and confirm.',
+        tone: 'info',
       })
+      openLink('https://faucet.solana.com')
     }
   }
 
@@ -412,7 +476,7 @@ export function SendScreen() {
       setBusy(false)
       return setNote(null)
     }
-    setNote({ text: 'Approve the transfer in your wallet app.', tone: 'info' })
+    setNote({ text: `Approve the transfer ${approveIn(signer.address)}.`, tone: 'info' })
     const build = async (from: string) => {
       const blockhash = await getLatestBlockhash(cluster.url)
       const source = createNoopSigner(toAddress(from))

@@ -1,8 +1,11 @@
 # Security policy
 
-Mintseer never holds private keys or recovery phrases: every signature happens in the user's wallet app through
-Mobile Wallet Adapter. Still, a bug in how the app prepares transactions, checks sites or talks to its proxy could
-put users at risk, and reports are welcome.
+A wallet the user connects signs in its own app through Mobile Wallet Adapter; Mintseer never sees its keys. A
+wallet the user creates or imports in Mintseer keeps its recovery words and private key on the phone only, stored
+with Expo SecureStore (encrypted with a key held by the Android Keystore, excluded from backups), and signs only
+after the phone's lock. No key or recovery phrase is ever sent to the Mintseer server or anywhere else. Still, a bug
+in how the app stores keys, prepares transactions, checks sites or talks to its proxy could put users at risk, and
+reports are welcome.
 
 ## Reporting a problem
 

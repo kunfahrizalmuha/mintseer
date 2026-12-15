@@ -21,14 +21,23 @@ import { type RefObject, useRef } from 'react'
 import { Alert } from 'react-native'
 import type WebView from 'react-native-webview'
 
-import { sendTransactionWithRetry, type SolanaNetwork } from '@/features/api/solana-rpc'
+import { sendTransactionWithRetry, solanaRpc, type SolanaNetwork } from '@/features/api/solana-rpc'
+import { selectedClusterId } from '@/features/cluster/data-access/create-cluster-props'
 import {
   connectedAppsStore,
   forgetConnectedApp,
   logEvent,
+  profilesStore,
   recordConnectedApp,
   upsertProfile,
 } from '@/features/settings/data-access/app-store'
+import { addressBase64, isLocalWallet } from '@/features/wallet/data-access/local-wallet'
+import {
+  describeReview,
+  isHiddenTransaction,
+  messageText,
+  reviewTransactions,
+} from '@/features/wallet/data-access/review-transaction'
 
 import { hostOf, originOf } from './data-access/browser-store'
 import { checkSite, siteWarning } from './data-access/site-check'
@@ -70,6 +79,11 @@ function networkOf(chain: string | undefined): SolanaNetwork {
   if (chain === 'solana:devnet') return 'devnet'
   if (chain === 'solana:testnet') return 'testnet'
   return 'mainnet'
+}
+
+// A site that names no network gets the one picked in the app, for previews.
+function previewNetwork(chain: string | undefined): SolanaNetwork {
+  return networkOf(chain ?? selectedClusterId())
 }
 
 function ask(title: string, body: string, confirm: string, danger = false): Promise<boolean> {
@@ -146,11 +160,60 @@ export function useBrowserWallet(webRef: RefObject<WebView | null>, token: strin
     if (!go) throw new BridgeError('The request was rejected.')
   }
 
+  // A wallet app shows what it signs. For a wallet on this phone, Mintseer does it: the transactions are run on Solana
+  // without sending (simulated) and the changes to the wallet are shown before the phone's lock is asked.
+  const reviewLocal = async (pageUrl: string, owner: string, transactions: Transaction[], network: SolanaNetwork) => {
+    if (!isLocalWallet(owner)) return
+    const label = profilesStore.get().items.find((p) => p.address === owner)?.label ?? 'your Mintseer wallet'
+    const encoded = transactions.map((tx) => toBase64(getTransactionEncoder().encode(tx)))
+    let shown: { body: string; risky: boolean }
+    try {
+      shown = describeReview(await reviewTransactions((m, p) => solanaRpc(m, p, { network }), encoded, owner), label)
+    } catch {
+      shown = {
+        body: `Mintseer could not preview what this does to ${label}. Approve only if you started this on the site and trust it.`,
+        risky: true,
+      }
+    }
+    const count = transactions.length === 1 ? 'a transaction' : `${transactions.length} transactions`
+    const go = await ask(`${hostOf(pageUrl)} asks you to sign ${count}`, shown.body, 'Continue', shown.risky)
+    if (!go) throw new BridgeError('The request was rejected.')
+  }
+
+  // Messages from a site, shown as text before a wallet on this phone signs them.
+  const reviewLocalMessages = async (pageUrl: string, owner: string, payloads: Uint8Array[]) => {
+    if (!isLocalWallet(owner)) return
+    if (payloads.some(isHiddenTransaction)) {
+      throw new BridgeError('Mintseer refused: this message is really a hidden transaction.')
+    }
+    const text = payloads
+      .map((bytes) => messageText(bytes) ?? `(${bytes.length} bytes of data that are not text)`)
+      .join('\n\n')
+    const go = await ask(
+      `${hostOf(pageUrl)} asks you to sign a message`,
+      `${text.length > 600 ? `${text.slice(0, 597)}...` : text}\n\nSigning a message moves no money. Approve only if you started this on the site.`,
+      'Continue',
+    )
+    if (!go) throw new BridgeError('The request was rejected.')
+  }
+
+  // The wallet a site sees: a wallet created in Mintseer when that is the one in use, else the wallet app's account.
+  const activeAccount = () => {
+    const { active, items } = profilesStore.get()
+    const shown = items.find((p) => p.address === active)
+    if (shown && shown.kind === 'local') {
+      return { address: shown.address as Address, addressBase64: addressBase64(shown.address), label: shown.label } as NonNullable<
+        typeof wallet.account
+      >
+    }
+    return wallet.account
+  }
+
   const connect = async (pageUrl: string, title: string, silent: boolean) => {
     const origin = originOf(pageUrl)
     const host = hostOf(pageUrl)
     const known = isConnected(origin)
-    const current = wallet.account
+    const current = activeAccount()
     // Pages reconnect quietly on load; that only works for a site the user already connected.
     if (silent) {
       if (!known || !current) return { accounts: [] }
@@ -164,13 +227,17 @@ export function useBrowserWallet(webRef: RefObject<WebView | null>, token: strin
         ? await ask(warning.title, warning.body, 'Connect anyway', true)
         : await ask(
             `Connect to ${host}?`,
-            `${host} will see your wallet address and can ask for approvals. Your wallet app shows every request, and nothing is signed until you approve it there.`,
+            isLocalWallet(current?.address)
+              ? `${host} will see your wallet address and can ask for approvals. Nothing is signed until you approve it with your phone's lock.`
+              : `${host} will see your wallet address and can ask for approvals. Your wallet app shows every request, and nothing is signed until you approve it there.`,
             'Connect',
           )
       if (!go) throw new BridgeError('The user did not connect.')
     }
     const account = current ?? (await connectOnce(wallet))
-    upsertProfile({ address: account.address, kind: 'connected', label: account.label ?? 'Mobile wallet' }, false)
+    if (!isLocalWallet(account.address)) {
+      upsertProfile({ address: account.address, kind: 'connected', label: account.label ?? 'Mobile wallet' }, false)
+    }
     recordConnectedApp(origin, title || host, account.address)
     logEvent('browser', 'Connected wallet to site', host)
     return { accounts: [accountOut(account)] }
@@ -190,23 +257,28 @@ export function useBrowserWallet(webRef: RefObject<WebView | null>, token: strin
       logEvent('browser', 'Site disconnected the wallet', hostOf(pageUrl))
       return null
     }
-    if (!isConnected(originOf(pageUrl)) || !wallet.account) {
+    const signerAccount = activeAccount()
+    if (!isConnected(originOf(pageUrl)) || !signerAccount) {
       throw new BridgeError('Connect the wallet to this site first.', UNAUTHORIZED)
     }
     await guardSigning(pageUrl)
 
     // The site was given one account when it connected; only that account may sign for it.
     const owner =
-      connectedAppsStore.get().find((a) => a.origin === originOf(pageUrl))?.wallet ?? wallet.account.address
+      connectedAppsStore.get().find((a) => a.origin === originOf(pageUrl))?.wallet ?? signerAccount.address
     if (method === 'signTransaction') {
-      const signed = await signWithWallet(wallet, decodeTransactions(params.transactions), owner)
+      const transactions = decodeTransactions(params.transactions)
+      await reviewLocal(pageUrl, owner, transactions, previewNetwork(params.chain))
+      const signed = await signWithWallet(wallet, transactions, owner)
       logEvent('browser', 'Signed a transaction for site', hostOf(pageUrl))
       return { transactions: signed.map((tx) => toBase64(getTransactionEncoder().encode(tx))) }
     }
 
     if (method === 'signAndSendTransaction') {
-      const signed = await signWithWallet(wallet, decodeTransactions(params.transactions), owner)
       const network = networkOf(params.chain)
+      const transactions = decodeTransactions(params.transactions)
+      await reviewLocal(pageUrl, owner, transactions, network)
+      const signed = await signWithWallet(wallet, transactions, owner)
       const o = params.options ?? {}
       const signatures: string[] = []
       for (const tx of signed) {
@@ -233,6 +305,7 @@ export function useBrowserWallet(webRef: RefObject<WebView | null>, token: strin
       const messages = params.messages ?? []
       if (!messages.length || messages.length > MAX_ITEMS) throw new BridgeError('No message to sign.', INTERNAL)
       const payloads = messages.map((m) => new Uint8Array(fromBase64(m)))
+      await reviewLocalMessages(pageUrl, owner, payloads)
       const { account, signed } = await signMessagesWithWallet(wallet, payloads, owner)
       const signatures = await Promise.all(signed.map((bytes, i) => signatureOf(bytes, payloads[i], account.address)))
       logEvent('browser', 'Signed a message for site', hostOf(pageUrl))

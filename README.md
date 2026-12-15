@@ -6,9 +6,10 @@
 
 <p align="center">
   An Android app for the Solana Seeker. Scan a token's QR code with the camera for a verdict in plain words, then
-  get background alerts, home-screen widgets and a dApp browser that flags phishing sites, with every signature in
-  your own wallet through Mobile Wallet Adapter. New in 1.4: Tap to pay, where a shop prices in its own currency
-  and you pay with any token you hold, settled in USDC. Mintseer never holds a key.
+  get background alerts, home-screen widgets and a dApp browser that flags phishing sites. Sign with your own wallet
+  app through Mobile Wallet Adapter, or create wallets right in Mintseer, as many as you like, with the key kept on
+  the phone. New in 1.5: create and import wallets, and Add money. Since 1.4: Tap to pay, where a shop prices in its
+  own currency and you pay with any token you hold, settled in USDC.
 </p>
 
 <p align="center">
@@ -71,11 +72,19 @@ Android emulator.
 4. **Watch it.** On a report, tap **Watch**, allow notifications, then open the Watch tab to edit its alerts and add
    a home screen widget.
 5. **Explore.** Explore tab: Trending, New, Top, **Stocks** (tokenized shares on Solana) and News, all from CoinGecko.
-6. **Wallet, optional.** Wallet tab, **Connect wallet**. On a phone this opens Phantom, Solflare or the Seeker
-   wallet. On an emulator, install the
+6. **Wallet, optional.** Wallet tab, **Create a new wallet**: Mintseer makes a Solana wallet on the phone, shows its
+   12 recovery words, checks two of them, and asks for the phone's lock before every payment. Make as many as you
+   like, or bring one in with **Import** (Wallets screen). **Connect a wallet app** opens Phantom, Solflare or the
+   Seeker wallet instead; on an emulator, install the
    [Solana Mobile Fake Wallet](https://github.com/solana-mobile/mobile-wallet-adapter/releases/latest/download/fakewallet-v1-release.apk)
-   first. You can also add any address as watch-only and open **Wallet X-ray** on it.
-7. **Tap to pay.** Wallet tab, **Get paid**: type a price in your currency and tap **Show payment QR**. The QR
+   first. You can also add any address as watch-only and open **Wallet X-ray** on it. To try sending without real
+   money, switch the network to Devnet (top right of the Wallet tab), tap **Receive**, then **Get 1 devnet SOL for testing**: Solana's faucet now works only on its website, so
+   Mintseer copies your address and opens faucet.solana.com.
+7. **Add money.** Wallet tab, **Add money**: step-by-step help to move SOL or USDC in from an exchange app
+   (Indodax, Tokocrypto, Binance) on the Solana network, your QR code for another wallet, and card or bank payment
+   through a licensed partner (MoonPay or Ramp) when the server has a partner key (see
+   [Card and bank deposits](#card-and-bank-deposits)).
+8. **Tap to pay.** Wallet tab, **Get paid**: type a price in your currency and tap **Show payment QR**. The QR
    code is a standard Solana Pay request in USDC. On a second phone, scan it with Mintseer's camera (or tap an NFC
    sticker holding the same link): the Pay screen lists the tokens you hold that can cover it, and one approval in
    your wallet pays the shop exactly that much USDC. The first phone turns to **Paid**. With one phone, tap **Copy
@@ -159,7 +168,7 @@ apksigner verify --print-certs Mintseer.apk
 | Wallet X-ray | Pick one of your wallets or paste any address: total value, realized and unrealized profit, share of value in hard-to-sell tokens, holdings with logos and amounts, and recent activity (what was bought, sold, swapped, sent or received, and how much), read live from Solana. Follow or copy the wallet from there |
 | Shortcuts and links | The round shortcuts on the Scan home are yours to pick: add or remove any of 19 (News, Stocks, Top, New, Swap, Send, Receive and more), up to 15 at a time. A token report has jump buttons to each of its parts. Website links ask once whether to open in the Mintseer browser (always a new tab) or the phone's browser, and the choice can be changed in Settings; social links open their own app. The browser warns when the phone's Android System WebView is too old to draw modern dApps correctly |
 | First run | A seven-step "how to use" tour with screen recordings of the app (skip, close, "Do not show again"; reopen it from the ? button or Settings). The Try one row shows a new mix of real tokens every time, including live trending ones. With no wallet app on the phone, connecting opens a guide to install Phantom, Solflare or Backpack and create a wallet |
-| Wallet | Several wallets (connected or watch-only), total value in any currency, holdings with logos, token amounts and value read live from Solana (a swap shows up the moment it confirms), history in plain words with logos ("Bought PUNCH, 73.23 PUNCH for 0.004 SOL on Jupiter"): buys, sells and token-to-token swaps are read from the wallet's own balance changes, so they show up whatever exchange or router ran them (Jupiter, DFlow, Meteora DLMM, Raydium, Orca, PumpSwap, Pump.fun and others), and zero-value transfers and unrequested NFTs are flagged as likely spam; receive (QR), send SOL, swap, Wallet X-ray of any address |
+| Wallet | Create or import wallets on the phone, as many as you like (12 recovery words, the phone's lock on every payment), or connect a wallet app; several wallets (made in Mintseer, connected or watch-only), total value in any currency, holdings with logos, token amounts and value read live from Solana (a swap shows up the moment it confirms), history in plain words with logos ("Bought PUNCH, 73.23 PUNCH for 0.004 SOL on Jupiter"): buys, sells and token-to-token swaps are read from the wallet's own balance changes, so they show up whatever exchange or router ran them (Jupiter, DFlow, Meteora DLMM, Raydium, Orca, PumpSwap, Pump.fun and others), and zero-value transfers and unrequested NFTs are flagged as likely spam; Add money (exchange steps, QR, card or bank through a licensed partner), receive (QR), send SOL, swap, Wallet X-ray of any address |
 | Trade | Buy and sell any token through Jupiter, signed in your wallet with Mobile Wallet Adapter |
 | Tap to pay | **Get paid:** type a price in your own currency (any currency CoinGecko prices); Mintseer turns it into USDC at CoinGecko's rate, shows a Solana Pay QR code and watches Solana until the money lands, then shows Paid. A counter QR or NFC sticker without an amount lets the customer type it. **Pay:** scan the shop's QR, tap its NFC sticker or open its link, pick any token you hold (tokens with too little money in their pools are not offered) and approve once in your wallet; the shop receives exactly the USDC it asked for. Payments over 10,000 USDC and frozen USDC accounts are refused before the wallet opens |
 | Browser | Tabs with page previews, recents, bookmarks, and 23 verified Solana sites. Every address gets a site check: official sites show a green shield, lookalike phishing addresses (`jup-ag.com`, `phantom-wallet.claim.io`) get a red warning and a prompt before any wallet connect. Every page sees a "Mintseer" wallet (Wallet Standard): connecting and signing open your wallet app (Seed Vault on Seeker, Phantom, Solflare) through Mobile Wallet Adapter, so dApps such as pump.fun work without leaving the app. Wallet buttons that would open a download page open the wallet app instead |
@@ -204,8 +213,10 @@ Tokens minted minutes ago often have no CoinGecko image yet. For those, the logo
   (Jupiter builds the transaction, Mintseer checks it, the wallet signs it, and Mintseer sends it once it is back in
   front, retrying through the proxy; a wallet that can only sign and send uses `signAndSendTransactions`), and SOL
   transfers.
-- **In-app browser:** pages see a "Mintseer" Wallet Standard wallet, and every connect and signing request goes to
-  the user's wallet app through Mobile Wallet Adapter.
+- **In-app browser:** pages see a "Mintseer" Wallet Standard wallet. Connect and signing requests go to the user's
+  wallet app through Mobile Wallet Adapter, or, for a wallet made in Mintseer, to a preview first: the transaction
+  is simulated (`simulateTransaction`) and its SOL and token changes for that wallet are shown, with a warning when
+  one of its token accounts would change owner. A "message" that decodes as a transaction is refused.
 - **Tap to pay (Solana Pay):** a shop's request is a standard Solana Pay link in USDC, shown as a QR code or written
   to an NFC sticker. Mintseer opens `solana:` links from the camera, from other apps and from an NFC tap
   (`NDEF_DISCOVERED`). The customer pays with any token: Jupiter swaps exactly enough of it (`ExactOut`) and the USDC
@@ -213,7 +224,14 @@ Tokens minted minutes ago often have no CoinGecko image yet. For those, the logo
   a plain `TransferChecked` that carries the request's reference keys, so any Solana Pay shop can find it. The shop's
   phone watches its USDC account and shows Paid when the money lands.
 - **Seeker identity:** `.skr` primary domain and Seeker Genesis Token checks from the Solana Mobile packages.
-- Mintseer never stores private keys or recovery phrases. Keys stay in the wallet app or the Seeker Seed Vault.
+- **Wallets made in Mintseer:** 12 BIP39 recovery words (`@scure/bip39`), the key derived on `m/44'/501'/0'/0'`
+  like Phantom and Solflare (SLIP-0010), kept with `expo-secure-store` (encrypted with a key in the Android
+  Keystore, excluded from backups) and used to sign with ed25519 (`@noble/curves`) only after the phone's lock
+  (`expo-local-authentication`). Screenshots are blocked while recovery words are on screen. Nothing about the key
+  leaves the phone. Connected wallets keep their keys in the wallet app or the Seeker Seed Vault.
+- **Add money:** `GET /v1/onramp/providers` says which card partners the proxy has keys for, and
+  `GET /v1/onramp/url` returns that partner's checkout link with the wallet address filled in (a MoonPay link is
+  signed with HMAC-SHA256 on the server). It opens in the phone's browser.
 
 ## Architecture
 
@@ -277,16 +295,17 @@ seconds, a silent one for two minutes. Sending a transaction keeps one path: the
 
 ## Security
 
-Mintseer reads public data and asks your wallet for every signature. It has no field for a recovery phrase or a
-private key, and no account to sign up for.
+Mintseer reads public data. A wallet you connect signs in its own app; a wallet you create in Mintseer keeps its
+key on the phone and signs only after your phone's lock. There is no account to sign up for.
 
 | Area | What protects you |
 |---|---|
-| Keys | Every signature happens in your wallet app through Mobile Wallet Adapter (Seed Vault on Seeker, Phantom, Solflare). Mintseer stores public addresses only. |
+| Keys | Connected wallets sign in their own app through Mobile Wallet Adapter (Seed Vault on Seeker, Phantom, Solflare). Wallets made in Mintseer keep their recovery words and key on the phone only, encrypted with a key in the Android Keystore; every signature needs the phone's lock, recovery words show only after it, and screenshots are blocked while they are on screen. No key or phrase is ever sent anywhere. Removing such a wallet asks first, since only its recovery words can bring it back. |
 | Swaps | Before your wallet opens, Mintseer decodes the swap Jupiter built and stops it unless you pay the fee, you are the only signer, and every instruction calls Jupiter or a standard Solana program (System, Token, Token-2022, associated token accounts, compute budget, memo). |
 | Sending SOL | Mintseer checks the balance, the fee and Solana's minimum balance first. When the network check answers, token mints and token accounts are refused as recipients, and a never-used address must receive at least the rent minimum. The full address is shown for confirmation. |
 | In-app browser | Every address gets a site check. Lookalike, non-Latin (`xn--`) and unencrypted sites get a warning before connecting and again before signing. A site is connected only after you approve it, and a site's own Disconnect forgets it. Pages cannot open other apps without asking you. |
-| Wallet bridge | Each browser tab gets its own secret, so a frame inside a page cannot pose as the page. The page never sees a key; your wallet app shows every request. |
+| Wallet bridge | Each browser tab gets its own secret, so a frame inside a page cannot pose as the page. The page never sees a key. A wallet app shows every request; for a wallet made in Mintseer, Mintseer simulates the transaction first and shows what it does to your SOL and tokens, warns when a token account would be handed to someone else, and refuses messages that are really transactions. |
+| Add money | Card and bank payments happen on the licensed partner's own page (MoonPay or Ramp) in the phone's browser; Mintseer never sees card or bank details. The partner keys and the link-signing secret stay on the server. |
 | Proxy | The CoinGecko key is a server secret, never in the APK. Only allowlisted read-only paths and parameter names are forwarded, Jupiter requests are validated, Solana RPC has a method allowlist, request bodies are capped, and there is a per-client rate limit (per /64 for IPv6). No CORS, so web pages cannot use it. |
 | Updates | The update card only opens this repository's GitHub release pages (a fixed set of link shapes, no `..`), whatever the server says. |
 | Privacy | No analytics, ads or crash reporters. Watchlist, history and settings stay on the phone, and Android cloud backup is off. |
@@ -321,6 +340,24 @@ npm install
 cp .env.example .env                   # EXPO_PUBLIC_API_URL = your proxy URL
 npm run android                        # builds the development client and starts it
 ```
+
+### Card and bank deposits
+
+Buying crypto with a card or a bank transfer is a regulated service, so no provider offers a public, keyless
+endpoint: every one of them (MoonPay, Ramp, Coinbase, Transak and the rest that Phantom shows) needs a partner
+account, and checks the buyer's identity itself. Mintseer supports two, switched on from the proxy:
+
+| Partner | Server variables | Where the keys come from |
+|---|---|---|
+| MoonPay | `MOONPAY_PUBLISHABLE_KEY`, `MOONPAY_SECRET_KEY` | MoonPay dashboard. The secret signs every link (HMAC-SHA256), as MoonPay requires when the wallet address is filled in ([URL signing](https://dev.moonpay.com/widget/on-ramp/customization/url-signing)). |
+| Ramp | `RAMP_HOST_API_KEY` | Ramp dashboard ([configuration](https://docs.ramp.network/configuration)). |
+
+Set them with `npx wrangler secret put MOONPAY_SECRET_KEY` (and the others) on Cloudflare, and as encrypted
+variables on the Pages project. Until a partner is set, the app's Add money screen says card payments are not
+switched on and shows the exchange and wallet ways only. Coinbase Onramp would need a CDP secret key and a session
+token from its server API for every purchase
+([session token](https://docs.cdp.coinbase.com/onramp/coinbase-hosted-onramp/generating-onramp-url)); it is not
+wired in.
 
 On Windows, if the native build fails with `ninja: error: mkdir`, install CMake 3.31.6 from the Android SDK
 Manager and set `ANDROID_CMAKE_DIR` to its folder before `npx expo prebuild`.

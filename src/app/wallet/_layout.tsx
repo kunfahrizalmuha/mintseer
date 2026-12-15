@@ -90,6 +90,10 @@ export default function WalletLayout() {
         })}
       />
       <Stack.Screen name="cluster" options={{ title: 'Network' }} />
+      <Stack.Screen name="create" options={{ title: 'New wallet' }} />
+      <Stack.Screen name="import" options={{ title: 'Import wallet' }} />
+      <Stack.Screen name="backup" options={{ title: 'Recovery words' }} />
+      <Stack.Screen name="deposit" options={{ title: 'Add money' }} />
     </Stack>
   )
 }

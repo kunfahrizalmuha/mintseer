@@ -85,13 +85,19 @@ export function useSettings(): Settings {
 export type WalletProfile = {
   address: string
   label: string
-  // "connected": signs through Mobile Wallet Adapter. "watch": view only, no keys anywhere.
-  kind: 'connected' | 'watch'
+  // "connected": signs through Mobile Wallet Adapter. "watch": view only, no keys anywhere. "local": created or
+  // imported in Mintseer; its key is kept encrypted on this phone (see wallet/data-access/local-wallet.ts).
+  kind: 'connected' | 'watch' | 'local'
   addedAt: number
 }
 
 type ProfilesState = { active: string | null; items: WalletProfile[] }
 export const profilesStore = createStore<ProfilesState>('profiles', { active: null, items: [] })
+
+function mergedKind(saved: WalletProfile['kind'], next: WalletProfile['kind']): WalletProfile['kind'] {
+  if (saved === 'local' || next === 'local') return 'local'
+  return saved === 'connected' ? 'connected' : next
+}
 
 export function upsertProfile(profile: Omit<WalletProfile, 'addedAt'>, makeActive = true) {
   const state = profilesStore.get()
@@ -99,7 +105,8 @@ export function upsertProfile(profile: Omit<WalletProfile, 'addedAt'>, makeActiv
   const items = existing
     ? state.items.map((p) =>
         p.address === profile.address
-          ? { ...p, ...profile, kind: p.kind === 'connected' ? 'connected' : profile.kind }
+          ? // A key on this phone wins (the wallet then signs here), and a connected wallet never drops to watch-only.
+            { ...p, ...profile, kind: mergedKind(p.kind, profile.kind) }
           : p,
       )
     : [...state.items, { ...profile, addedAt: Date.now() }]

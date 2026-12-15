@@ -1,3 +1,9 @@
 COINGECKO_API_KEY=your-coingecko-pro-api-key
 # Optional. Empty uses the keyless lite-api.jup.ag endpoint.
 JUPITER_API_KEY=
+# Optional card and bank deposits. Each needs a partner account with the provider; leave empty to hide it.
+# MoonPay: publishable key plus the secret key that signs every checkout link (dashboard.moonpay.com).
+MOONPAY_PUBLISHABLE_KEY=
+MOONPAY_SECRET_KEY=
+# Ramp Network host API key (dashboard.ramp.network).
+RAMP_HOST_API_KEY=

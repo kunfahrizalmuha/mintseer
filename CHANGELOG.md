@@ -2,6 +2,47 @@
 
 Every Mintseer release, newest first (dates in UTC). The newest APK is always on the [latest release](https://github.com/kunfahrizalmuha/mintseer/releases/latest), and the code of each version stays under its git tag (for example `v1.3.2`).
 
+## 1.5.0 (2026-12-15)
+
+Your own wallet, inside Mintseer:
+
+- **Create a wallet.** Wallet tab, **Create a new wallet**: Mintseer makes a Solana wallet on the phone, shows its 12
+  recovery words, asks for two of them back, and selects it. There is no limit: make as many as you like, each with
+  its own name.
+- **Import a wallet.** Wallets screen, **Import**: type 12 or 24 recovery words. The key is derived on the same path
+  Phantom, Solflare and Backpack use, so the same words open the same wallet.
+- **Key on the phone only.** Recovery words and the key are kept with Expo SecureStore, encrypted with a key held by
+  the Android Keystore and excluded from backups. Nothing about them is ever sent anywhere. Every payment, swap,
+  send or site request asks for the phone's lock first; a phone without a screen lock gets a plain confirmation and
+  a nudge to set one.
+- **Recovery words when you need them.** The key button next to a wallet on the Wallets screen shows its words after
+  the phone's lock. Screenshots and screen recording are blocked while words are on screen. Removing such a wallet
+  asks first.
+- **Works everywhere in the app.** Pay, Get paid, Send, Swap and the in-app browser sign with the wallet on the phone,
+  and the status lines say to approve with the phone's lock instead of the wallet app.
+- **Site requests are previewed.** For a wallet made in Mintseer, a website's transaction is run on Solana without
+  sending it, and Mintseer shows what it would do to the wallet's SOL and tokens, with a warning when a token account
+  would be handed to someone else. A "message" that is really a transaction is refused. Tested against mainnet
+  simulations: a SOL transfer, a USDC transfer, a token account handover and a failing transfer.
+
+Add money:
+
+- **One screen for every way in.** Wallet tab, **Add money** (also a shortcut): step-by-step help to buy SOL or USDC
+  in an exchange app and withdraw it on the Solana network, the QR code for another wallet, and card or bank payment.
+- **Card and bank through a licensed partner.** The proxy can hold MoonPay or Ramp partner keys; the app then offers
+  **Continue with MoonPay / Ramp**, which opens the partner's own checkout in the phone's browser with the wallet
+  address filled in (MoonPay links are signed on the server). No partner key is set on the public proxy yet, so the
+  screen says card payments are not switched on, and the exchange and wallet ways come first.
+
+Also:
+
+- **Devnet test SOL.** Solana closed its faucet to apps, so **Get 1 devnet SOL for testing** now copies your address
+  and opens faucet.solana.com when the faucet refuses.
+
+Tested on the emulator: a wallet created in the app (its address matches the 12 words on the Phantom path), a devnet
+transfer signed on the phone, its recovery words shown again after approval, screenshots refused on those screens,
+and the wallet-adapter example site connected, signing a message and sending a devnet transaction after the preview.
+
 ## 1.4.0 (2026-12-15)
 
 Tap to pay with any token:

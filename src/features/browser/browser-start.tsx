@@ -231,7 +231,7 @@ export function BrowserSuggestions({ onOpen, query }: { query: string; onOpen: (
         >
           <Ionicons color={mutedColor} name="search" size={18} />
           <Text className="flex-1 text-base text-foreground" numberOfLines={1}>
-            {/^[\w-]+(\.[\w-]+)+/.test(q) ? `Go to ${query.trim()}` : `Search the web for “${query.trim()}”`}
+            {/^[\w-]+(\.[\w-]+)+/.test(q) ? `Go to ${query.trim()}` : `Search the web for "${query.trim()}"`}
           </Text>
           <Ionicons color={mutedColor} name="arrow-forward" size={18} />
         </Pressable>
