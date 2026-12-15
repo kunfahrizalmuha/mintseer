@@ -101,8 +101,8 @@ Every image below is a real screen from the app.
 
 | Check a token | Read the answer | Your shortcuts |
 |:---:|:---:|:---:|
-| <img src="docs/screens/scan-home.webp" width="230" alt="Scan home with intro banners and the address field"> | <img src="docs/screens/report.webp" width="230" alt="Jupiter's report: Looks OK, risk 15 of 100, with jump buttons to each part"> | <img src="docs/screens/shortcuts.webp" width="230" alt="Scan home shortcuts you can add and remove, recent checks and Try one"> |
-| Paste, scan a QR code or tap a banner | One word, a score and 19 explained checks | Add or remove any of 19 shortcuts |
+| <img src="docs/screens/scan-home.webp" width="230" alt="Scan home with intro banners and the address field"> | <img src="docs/screens/report.webp" width="230" alt="Jupiter's report: Looks OK, risk 15 of 100, with jump buttons to each part"> | <img src="docs/screens/shortcuts.webp" width="230" alt="Scan home shortcuts including Pay and Get paid, and the recent checks with their verdicts"> |
+| Paste, scan a QR code or tap a banner | One word, a score and 19 explained checks | Add or remove any of 22 shortcuts |
 
 | Every check explained | Alerts per token | Watchlist |
 |:---:|:---:|:---:|
@@ -113,6 +113,16 @@ Every image below is a real screen from the app.
 |:---:|:---:|:---:|
 | <img src="docs/screens/widgets.webp" width="230" alt="Token grid, biggest movers and token strip widgets on a home screen"> | <img src="docs/screens/browser-wallets.webp" width="230" alt="Raydium's wallet list inside Mintseer, with Mintseer listed"> | <img src="docs/screens/connected-apps.webp" width="230" alt="Connected apps showing which wallet Jupiter is connected with"> |
 | Nine designs, all with token logos | Pick Mintseer, approve in your wallet | Which wallet each site sees |
+
+| Your wallet | Tap to pay | Add money |
+|:---:|:---:|:---:|
+| <img src="docs/screens/wallet.webp" width="230" alt="Wallet tab: total value, the address, Add money, Receive, Send, Swap and X-ray, and the Tap to pay card"> | <img src="docs/screens/get-paid.webp" width="230" alt="Get paid: a 5 dollar sale for Kopi Kita as a Solana Pay QR code, waiting for the payment"> | <img src="docs/screens/add-money.webp" width="230" alt="Add money: buy SOL or USDC with a card or Google Pay through MoonPay, or receive from another wallet"> |
+| Five actions, one tap each | A price in your currency becomes a QR code | Card, Google Pay, another wallet or an exchange |
+
+| A wallet made in Mintseer | Get paid, step by step | Add money, step by step |
+|:---:|:---:|:---:|
+| <img src="docs/screens/create-wallet.webp" width="230" alt="New wallet: the key stays on this phone, the phone's lock approves every payment, and 12 recovery words"> | <img src="docs/gifs/pay.gif" width="230" alt="Screen recording: typing a price of 5 dollars and a shop name, then the payment QR code"> | <img src="docs/gifs/add-money.gif" width="230" alt="Screen recording: Add money from the Wallet tab, 50 dollars of SOL, MoonPay opening inside Mintseer, and the address copied"> |
+| Key on the phone, your lock approves | Type the price, show the QR | MoonPay opens inside Mintseer |
 
 | How-to tour | No wallet yet? | Where links open |
 |:---:|:---:|:---:|
@@ -166,7 +176,7 @@ apksigner verify --print-certs Mintseer.apk
 | Watch | Background checks (Android runs them about every 15 minutes at best) re-read price, market cap, pool money and mint and freeze authority, and send local notifications. Each token has its own alert editor: price targets, market cap targets, a move alert (5 to 50%, up, down or both), regular price updates (every 15 minutes to daily) and a mute. Nine home-screen widget designs, all with token logos and most with a 24 hour sparkline (first six watched tokens) and market cap: watchlist, one token, token chart, token strip, biggest movers, token grid, risk check, ticker and traders you follow |
 | Copy traders | Follow any wallet, or pick one from the busiest traders in today's trending tokens. Background checks send an alert when a followed wallet buys or sells (filter by size and side), and each trade has a Copy button that opens a buy or sell of the same token; you choose the amount and approve it in your own wallet. Nothing is traded automatically |
 | Wallet X-ray | Pick one of your wallets or paste any address: total value, realized and unrealized profit, share of value in hard-to-sell tokens, holdings with logos and amounts, and recent activity (what was bought, sold, swapped, sent or received, and how much), read live from Solana. Follow or copy the wallet from there |
-| Shortcuts and links | The round shortcuts on the Scan home are yours to pick: add or remove any of 19 (News, Stocks, Top, New, Swap, Send, Receive and more), up to 15 at a time. A token report has jump buttons to each of its parts. Website links ask once whether to open in the Mintseer browser (always a new tab) or the phone's browser, and the choice can be changed in Settings; social links open their own app. The browser warns when the phone's Android System WebView is too old to draw modern dApps correctly |
+| Shortcuts and links | The round shortcuts on the Scan home are yours to pick: add or remove any of 22 (Pay, Get paid, Add money, News, Stocks, Top, New, Swap, Send, Receive and more), up to 15 at a time. A token report has jump buttons to each of its parts. Website links ask once whether to open in the Mintseer browser (always a new tab) or the phone's browser, and the choice can be changed in Settings; social links open their own app. The browser warns when the phone's Android System WebView is too old to draw modern dApps correctly |
 | First run | A seven-step "how to use" tour with screen recordings of the app (skip, close, "Do not show again"; reopen it from the ? button or Settings). The Try one row shows a new mix of real tokens every time, including live trending ones. With no wallet app on the phone, connecting opens a guide to install Phantom, Solflare or Backpack and create a wallet |
 | Wallet | Create or import wallets on the phone, as many as you like (12 recovery words, the phone's lock on every payment), or connect a wallet app; several wallets (made in Mintseer, connected or watch-only), total value in any currency, holdings with logos, token amounts and value read live from Solana (a swap shows up the moment it confirms), history in plain words with logos ("Bought PUNCH, 73.23 PUNCH for 0.004 SOL on Jupiter"): buys, sells and token-to-token swaps are read from the wallet's own balance changes, so they show up whatever exchange or router ran them (Jupiter, DFlow, Meteora DLMM, Raydium, Orca, PumpSwap, Pump.fun and others), and zero-value transfers and unrequested NFTs are flagged as likely spam; Add money (exchange steps, QR, card or bank through a licensed partner), receive (QR), send SOL, swap, Wallet X-ray of any address |
 | Trade | Buy and sell any token through Jupiter, signed in your wallet with Mobile Wallet Adapter |
